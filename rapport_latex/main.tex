@@ -1,0 +1,542 @@
+% =====================================================================
+%  Rapport — Détection et prédiction des schémas Pump-and-Dump
+%  Compiler avec pdfLaTeX (Overleaf : Menu > Compiler = pdfLaTeX).
+%  Tous les chiffres proviennent de results/**/tables/*.csv (données réelles).
+%  Les passages \afaire{...} sont à compléter avant le gel v1.0.
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=2pt,topsep=3pt}
+\setlength{\emergencystretch}{3em}
+\newcommand{\afaire}[1]{\textcolor{red}{\textbf{[À compléter : #1]}}}
+\newcommand{\HR}[1]{\mathrm{HR@}#1}
+\newcommand{\fig}[2][\linewidth]{\includegraphics[width=#1,height=0.27\textheight,keepaspectratio]{#2}}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+
+\title{\textbf{Détection et prédiction des schémas \og Pump-and-Dump\fg{}\\ sur les marchés de cryptomonnaies}\\[4pt]
+\large Séries temporelles, apprentissage automatique et apprentissage profond}
+\author{Yassmine Sabbagh \and Mohamed Chouayekh \and Haroun Ammar \and Ahmed Hsini \and Anas Arifa \and Zied Mahjoub\\[4pt]
+\small Module Projet mathématiques --- Spécialité Infini --- 2026--2027}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Nous étudions les 1\,335 annonces de pump-and-dump (P\&D) du journal Telegram publié par Hu et al.\ [A1] (108 canaux, 277 cryptomonnaies, 2019--2022) en jouant le rôle d'un service de surveillance de marché.
+\textbf{Partie I.} Les cibles ont une capitalisation nettement plus faible que l'univers coté (Kolmogorov--Smirnov $D=0{,}47$, $p\approx 10^{-173}$) ; leur prix monte anormalement avant l'annonce ($\mathrm{CAR}(\tau-60\,\mathrm{h},\tau-1\,\mathrm{h})=+4{,}99\,\%$ en moyenne sur 411 pumps, Student et Wilcoxon $p<10^{-12}$) ; les cibles d'un même canal se ressemblent (permutation, $p=0{,}0002$) et les canaux sont coordonnés (modèle nul, $p=0{,}001$).
+\textbf{Partie II.} Un CUSUM sur les résidus d'un ARMA--GARCH Student détecte 33\,\% des pumps avec une avance médiane de 23\,h, soit 10,8 points au-dessus du hasard. Pour classer la cible parmi $\approx 191$ candidats à $\tau-1$\,h, LightGBM atteint $\HR{10}=0{,}612\pm0{,}018$ (hasard : 0,036 ; [A1] RF : 0,537), statistiquement équivalent à XGBoost (McNemar $p=0{,}263$). Le meilleur réseau (SNN$_S$ avec l'embedding de mots de [A1]) atteint $0{,}480\pm0{,}034$ : sur ce volume de données, les arbres de décision dominent les réseaux. Pour le BTC à 48\,h, aucun modèle (ARIMA, SARIMA, ARIMAX-VADER, LSTM, Chronos) ne bat la marche aléatoire ; Chronos est significativement moins bon (Diebold--Mariano $p=0{,}017$).
+\end{abstract}
+
+\tableofcontents
+\clearpage
+
+% =====================================================================
+\section{Introduction}
+% =====================================================================
+Un \emph{pump-and-dump} est une manipulation de marché : des organisateurs achètent discrètement un actif peu liquide, font monter son prix par une campagne coordonnée (\emph{pump}), puis revendent au sommet aux participants arrivés trop tard (\emph{dump}). Sur Telegram, le scénario est ritualisé : annonce de la plateforme et de l'heure, cible tenue secrète ; achats anticipés des initiés jusqu'à 60\,h avant ; publication de la cible à l'instant $\tau$ et hausse de plusieurs dizaines de pourcents en une minute ; effondrement en quelques minutes.
+
+Deux questions mathématiques structurent le projet :
+\begin{enumerate}
+  \item \textbf{Prédiction} --- à $\tau-1$\,h, classer les cryptomonnaies d'une plateforme selon leur probabilité d'être la cible (problème de classement très déséquilibré : $\approx 0{,}5\,\%$ de positifs) ;
+  \item \textbf{Coordination} --- repérer sans supervision les groupes de canaux synchronisés (réseau biparti et similarité cosinus, [A2]).
+\end{enumerate}
+La Partie~I (sections~\ref{sec:art}--\ref{sec:partie1}) établit les faits stylisés ; la Partie~II (sections~\ref{sec:ts}--\ref{sec:demo}) construit et compare les modèles de détection et de classement ; la section~\ref{sec:discussion} discute les limites, le coût des faux positifs et l'éthique.
+
+\paragraph{Notations.} $P_{c,t}$ prix, $V_{c,t}$ volume, $r_{c,t}=\log P_{c,t}-\log P_{c,t-1}$ log-rendement de la cryptomonnaie $c$. Un événement est $e=(h,c^\star,\tau)$ : canal $h$, cible $c^\star$, instant $\tau$ ; $\mathcal H_h(\tau)$ est l'historique des pumps du canal. Si $\rho_i$ est le rang de la vraie cible parmi les candidats de l'événement $i$,
+\begin{equation}
+  \HR{k}=\frac1N\sum_{i=1}^N \mathbf 1\{\rho_i\le k\},\qquad k\in\{1,3,5,10,20,30\}.
+\end{equation}
+L'\emph{accuracy} n'a pas de sens ici : prédire \og jamais la cible\fg{} donnerait 99,5\,\%.
+
+% =====================================================================
+\section{État de l'art (I.1)}\label{sec:art}
+% =====================================================================
+\paragraph{Pourquoi des capitalisations moyennes ?} La cible doit être assez \emph{petite} pour que l'afflux d'ordres de quelques milliers de participants déplace fortement le prix --- une grande capitalisation exigerait un capital hors de portée --- mais assez \emph{liquide} et cotée sur une grande plateforme (Binance, paire BTC) pour que les organisateurs puissent revendre au sommet. [A1] observe une concentration dans une zone intermédiaire ; Xu et Livshits [4] font de la capitalisation une variable prédictive majeure. Notre test KS (§\ref{sec:i2}) le confirme.
+
+\paragraph{Homogénéité intra-canal, hétérogénéité inter-canaux.} Un canal choisit des cibles qui se ressemblent et revient sur les mêmes coins ; deux canaux ont des \og goûts\fg{} différents. C'est ce qui justifie, dans [A1], de modéliser l'historique $\mathcal H_h(\tau)$ de chaque canal par un modèle séquentiel à attention (SNN) plutôt qu'un classifieur unique (§\ref{sec:i4}).
+
+\paragraph{Démarrage à froid.} Une cryptomonnaie jamais pompée n'a pas d'embedding appris. [A1] remplace l'embedding entraînable par un embedding de mots pré-entraîné sur les messages Telegram (\texttt{wv\_embedding.pkl}, variante SNN$_S$) : un coin nouveau reçoit un vecteur sémantique sans avoir été vu. Gain rapporté : $\HR{10}$ de 0,596 (SNN) à 0,623 (SNN$_S$).
+
+\paragraph{Cadre réglementaire (MAR, MiCA).} Le règlement MAR (UE 596/2014) définit (art.~12) et interdit (art.~15) la manipulation de marché et impose (art.~16) la détection et la déclaration des ordres suspects ; il ne couvre que les instruments financiers, donc pas la plupart des jetons pompés. Le règlement MiCA (UE 2023/1114, titre VI) comble ce vide pour les crypto-actifs : l'art.~91 interdit la manipulation (dont la diffusion d'informations trompeuses sur Internet et la position dominante), l'art.~92 oblige les intermédiaires à disposer de systèmes de détection et à déclarer les ordres suspects. Notre projet est un prototype de système au sens de l'art.~92.
+
+\paragraph{Coordination [A2].} Pacheco et al.\ construisent un graphe biparti acteur $\times$ trait, le projettent par similarité cosinus, filtrent les arêtes faibles et extraient des communautés. Nous transposons la méthode aux canaux Telegram (§\ref{sec:i5}).
+
+% =====================================================================
+\section{Données et protocole}\label{sec:donnees}
+% =====================================================================
+\paragraph{Sources.} Journal \texttt{PD\_logs\_cleaned.txt} du dépôt de [A1] (1\,335 lignes : canal, session, coin, plateforme, paire, horodatage) ; statistiques CoinGecko à $\tau-3$\,j (\texttt{FeatGeneration/raw/}) ; chandeliers horaires et à la minute de l'API publique Binance, téléchargés par \texttt{data/download\_data.py}. Les données de [A1] ne sont pas redistribuées et les canaux sont anonymisés (C001\ldots C108).
+
+\paragraph{Identifiant de pump.} Le champ \texttt{session\_id} n'est \emph{pas} partagé entre canaux : c'est un numéro de session interne à chaque canal. Nous définissons donc
+\[\texttt{pump\_id}=(\text{coin},\ \text{plateforme},\ \tau\ \text{arrondi à l'heure}),\]
+ce qui donne 713 pumps distincts (709 dans [A1]).
+
+\paragraph{Jeu de classement.} Pour chaque événement Binance/BTC, les candidats sont les cryptomonnaies cotées ce jour-là : 954 événements, 182\,534 couples (événement, candidat), $\approx 191$ candidats par événement, 0,52\,\% de positifs, 45 variables en quatre familles :
+\begin{itemize}
+  \item \textbf{A --- cryptomonnaie} (CoinGecko, $\tau-3$\,j) : log capitalisation (USD, BTC), prix, volume, popularité Twitter/Reddit, rangs et scores $z$ dans l'univers de l'événement ;
+  \item \textbf{B --- marché} (Binance, $[\tau-(x+1)\,\mathrm h,\tau-1\,\mathrm h]$) : rendements $\mathrm{ret}_x$ et volumes standardisés $z^V_x$ pour $x\in\{1,3,6,12,24,48,60,72\}$, volatilité 72\,h (17 variables) ;
+  \item \textbf{C --- historique du canal} : nombre de pumps passés, nombre de fois où le candidat a été pompé par ce canal et par tous, $\log$ heures depuis son dernier pump ;
+  \item \textbf{D --- interactions} : distance et cosinus au barycentre des cibles passées du canal (homogénéité de §\ref{sec:i4}), distance au barycentre global.
+\end{itemize}
+
+\paragraph{Protocole (obligatoire).}
+\begin{enumerate}
+  \item Découpage \textbf{chronologique} identique à [A1] : entraînement avant le 2021-01-19, validation jusqu'au 2021-05-10, test ensuite (637 / 100 / 217 événements). Aucun découpage aléatoire.
+  \item Toute variable de l'événement $i$ est calculable à $\tau_i-1$\,h ; la standardisation est estimée sur l'entraînement seul.
+  \item Hyperparamètres choisis sur la validation ($\HR{10}$) ; l'ensemble de test est utilisé une seule fois.
+  \item Chaque résultat est la moyenne $\pm$ écart-type sur 5 graines (0 à 4).
+\end{enumerate}
+
+\paragraph{Deux pièges évités.}
+\emph{(i) Fuite par valeurs manquantes} : les 271 couples sans chandeliers Binance recevaient d'abord \texttt{NaN} ; or ces trous sont plus fréquents parmi les candidats que parmi les cibles, et le modèle apprenait \og pas de données $\Rightarrow$ cible\fg{} ($\HR{10}=0{,}678$, artefact). Ces valeurs sont désormais mises à 0 (valeur neutre), et $\HR{10}$ redescend à 0,612. \emph{(ii) Unités de temps} : pandas~3 stocke certaines dates en microsecondes ; toutes les comparaisons de dates sont faites en nanosecondes. Un test automatique (\texttt{tests/test\_fuite\_temporelle.py}) multiplie les prix par 50 et les volumes par 1\,000 après $\tau-1$\,h et vérifie qu'aucune variable ne change.
+
+% =====================================================================
+\section{Partie I --- Expertise du phénomène}\label{sec:partie1}
+% =====================================================================
+\subsection{Statistiques descriptives (I.2)}\label{sec:i2}
+Binance porte 75,1\,\% des lignes et la paire BTC 90,7\,\% ; 38\,\% des pumps sont relayés par plusieurs canaux. Les pumps sont programmés : heures pleines, surtout 17\,h UTC (35\,\% des annonces), avec des vagues en 2019 et 2021 (figure~\ref{fig:i2}). La distribution des annonces par canal est très asymétrique et de nombreux coins sont re-pompés, ce qui rend l'historique informatif.
+
+\paragraph{Test de Kolmogorov--Smirnov.} Avec $F$ les fonctions de répartition empiriques de $\log$ capitalisation,
+\begin{equation}
+  D=\sup_x\bigl|F_{\text{cibles}}(x)-F_{\text{univers}}(x)\bigr| .
+\end{equation}
+On obtient $D=0{,}474$, $p\approx2\cdot10^{-173}$ : médiane 13,7\,M\$ pour les cibles contre 77,3\,M\$ pour l'univers. Les organisateurs ne choisissent pas au hasard : petites et moyennes capitalisations, jamais les plus grosses. Les observations n'étant pas indépendantes (un coin peut être pompé plusieurs fois), la $p$-valeur est indicative.
+
+\begin{figure}[H]\centering
+  \fig{01_temporel}\\[2pt]
+  \fig[0.85\linewidth]{01_ks_capitalisation}
+  \caption{Haut : répartition temporelle des annonces (mois, jour, heure UTC). Bas : distribution de $\log$ capitalisation, cibles contre univers coté (KS $D=0{,}474$).}
+  \label{fig:i2}
+\end{figure}
+
+\subsection{Étude d'événement (I.3)}
+\paragraph{Modèle de marché.} Sur les pumps Binance/BTC (données horaires, marché $r_m$ = BTC/USDT), on estime par MCO sur $[\tau-30\,\mathrm j,\ \tau-72\,\mathrm h]$ (Sharpe 1963 ; MacKinlay 1997)
+\begin{equation}
+  r_{c,t}=\alpha_c+\beta_c\,r_{m,t}+\varepsilon_{c,t},\qquad
+  \mathrm{AR}_{c,t}=r_{c,t}-\hat\alpha_c-\hat\beta_c\,r_{m,t},\qquad
+  \mathrm{CAR}_c(t_1,t_2)=\sum_{t=t_1}^{t_2}\mathrm{AR}_{c,t}.
+\end{equation}
+Le modèle retire la part du mouvement expliquée par le marché : seul reste l'anormal. Sur 411 pumps exploitables, $\hat\beta$ médian $=0{,}96$ et $R^2$ médian $=0{,}20$ : les altcoins suivent peu le BTC à l'heure.
+
+\paragraph{Tests.} On teste $H_0:\ \mathbb E[\mathrm{CAR}(\tau-x\,\mathrm h,\tau-1\,\mathrm h)]=0$ par un test de Student (moyenne) et par le test des rangs signés de Wilcoxon (médiane, robuste aux queues épaisses).
+
+\begin{table}[H]\centering\small
+\caption{Rendements anormaux cumulés avant l'annonce ($n=411$).}\label{tab:car}
+\begin{tabular}{lcccccc}
+\toprule
+$x$ (h) & 6 & 12 & 24 & 48 & 60 & 72\\
+\midrule
+CAR moyen & 2,45\,\% & 3,05\,\% & 3,48\,\% & 4,28\,\% & 4,99\,\% & 4,51\,\%\\
+CAR médian & 1,47\,\% & 2,10\,\% & 2,44\,\% & 2,57\,\% & 3,13\,\% & 2,97\,\%\\
+Part $>0$ & 70\,\% & 69\,\% & 70\,\% & 66\,\% & 66\,\% & 62\,\%\\
+$t$ de Student & 9,07 & 9,22 & 9,19 & 7,81 & 7,40 & 6,11\\
+\bottomrule
+\end{tabular}
+\end{table}
+$H_0$ est rejetée pour toutes les fenêtres par les deux tests (pour $x=60$ : Student $p=7{,}6\cdot10^{-13}$, Wilcoxon $p=8{,}3\cdot10^{-15}$). La moyenne dépasse la médiane : quelques pré-pumps très forts tirent la moyenne, d'où l'intérêt de Wilcoxon. \textbf{Comparaison à [A1]} : nous obtenons $+4{,}99\,\%$ jusqu'à $\tau-1$\,h contre 9,5\,\% rapportés pour $x=60$ ; l'écart s'explique par la fenêtre (nous excluons la dernière heure, non observable à $\tau-1$\,h), la mesure (CAR ajusté du marché contre rendement brut) et la période.
+
+\paragraph{Volume anormal.} $z^V_{c,t}=(\log V_{c,t}-\hat\mu_c)/\hat\sigma_c$, $\hat\mu_c,\hat\sigma_c$ estimés sur la même fenêtre. Le volume reste proche de la normale jusqu'à $\tau-1$\,h et explose à $\tau$ : le pré-pump se voit davantage dans le prix que dans le volume horaire.
+
+\begin{figure}[H]\centering
+  \fig{02_caar}\\[2pt]
+  \fig[0.7\linewidth]{02_volume_z}
+  \caption{Haut : CAAR moyen et médian depuis $\tau-72$\,h (bande de confiance). Bas : score de volume anormal $z^V$ autour de $\tau$.}
+  \label{fig:i3}
+\end{figure}
+
+\paragraph{Anatomie à la minute de 20 pumps.} Gain maximal médian 8,6\,\% (max 51,5\,\%), atteint en 0,5\,min en médiane ; demi-vie du dump 1\,min ; rendement à $+60$\,min $-2{,}1\,\%$ en médiane. L'acheteur qui arrive après l'annonce est presque toujours perdant : c'est l'argument pour \emph{prédire} plutôt que détecter après coup.
+\afaire{vérifier la sélection des 20 pumps : les gains médians sont plus faibles que ceux de la littérature (plusieurs pumps « ratés » dans l'échantillon)}
+
+\subsection{Homogénéité intra-canal (I.4)}\label{sec:i4}
+Chaque cible est décrite par le vecteur standardisé $x_c$ (log capitalisation, prix, volume, Twitter, Reddit). Pour un canal de $n_h$ cibles :
+\begin{equation}
+  S_{\text{intra}}(h)=\binom{n_h}{2}^{-1}\sum_{i<j}\cos(x_{c_i},x_{c_j}),\qquad
+  \bar S=\frac1H\sum_h S_{\text{intra}}(h),\qquad
+  \hat p=\frac{1+\#\{\bar S^{(b)}\ge\bar S\}}{B+1}.
+\end{equation}
+Le test de permutation (Fisher 1935) mélange les étiquettes de canal $B=10\,000$ fois en conservant les tailles $n_h$.
+
+\begin{table}[H]\centering\small
+\caption{Test de permutation de l'homogénéité intra-canal ($B=10\,000$).}
+\begin{tabular}{lcccc}
+\toprule
+Canaux retenus & Nb canaux & $\bar S$ observé & $\bar S$ sous $H_0$ & $\hat p$\\
+\midrule
+$\ge 3$ cibles & 68 & 0,058 & 0,017 & 0,032\\
+$\ge 5$ cibles & 43 & 0,079 & 0,022 & 0,0002\\
+$\ge 10$ cibles & 25 & 0,076 & 0,024 & 0,0001\\
+\bottomrule
+\end{tabular}
+\end{table}
+L'homogénéité est significative et robuste au seuil. Elle est réelle mais modérée en niveau (cosinus $\approx0{,}08$) : elle aide à classer, sans suffire à désigner la cible. Les profils moyens par canal (figure~\ref{fig:i4}) illustrent l'hétérogénéité inter-canaux.
+
+\begin{figure}[H]\centering
+  \fig{03_permutation}\\[2pt]
+  \fig[0.7\linewidth]{03_profils_canaux}
+  \caption{Haut : distribution de $\bar S$ sous permutation et valeur observée. Bas : profil moyen ($z$-scores) des cibles des canaux les plus actifs.}
+  \label{fig:i4}
+\end{figure}
+
+\subsection{Réseau de coordination (I.5, méthode de [A2])}\label{sec:i5}
+\begin{enumerate}
+  \item \textbf{Traits} $j=(c,\lfloor\tau/\Delta\rfloor)$ : un coin dans une tranche de durée $\Delta$.
+  \item \textbf{Biparti TF-IDF} : $A_{uj}=\mathrm{tf}_{uj}\log(|\mathcal U|/\mathrm{df}_j)$ ; un trait partagé par tous les canaux ne dit rien ($\mathrm{idf}=0$), un trait rare pèse lourd.
+  \item \textbf{Projection} : $W_{uv}=\cos(A_{u\cdot},A_{v\cdot})$.
+  \item \textbf{Filtrage} au quantile 99,5\,\% des poids ; \textbf{communautés} par Louvain [6], qui maximise la modularité $Q=\frac1{2m}\sum_{uv}\bigl(W_{uv}-\frac{k_uk_v}{2m}\bigr)\mathbf 1\{g_u=g_v\}$.
+  \item \textbf{Modèle nul} : 1\,000 permutations des dates, $p$-valeurs Monte-Carlo.
+\end{enumerate}
+Pour $\Delta=1$\,h : matrice 108 canaux $\times$ 726 traits ; 8,5\,\% des paires de canaux partagent au moins un trait. Au quantile 99,5\,\% ($W>0{,}906$) il reste 3 arêtes, 6 canaux, 3 communautés ($Q=0{,}67$), contre 0 arête en moyenne sous le modèle nul ($p=0{,}001$) : la coordination est réelle. La corrélation entre $W_{uv}$ et le nombre de pumps relayés ensemble vaut 0,61.
+
+\paragraph{Sensibilité et comparaison aux identifiants.} Le pas $\Delta$ (15\,min à 24\,h) change peu les résultats ; le seuil change tout (49 arêtes et 10 communautés à 90\,\%, 3 arêtes à 99,5\,\%). Comme \texttt{session\_id} est interne à chaque canal, une comparaison directe n'a pas de sens ; nous comparons les arêtes aux \texttt{pump\_id} réellement partagés : précision $=1$ à tous les seuils (chaque arête relie deux canaux ayant réellement pompé ensemble), rappel $\le 10\,\%$ (le filtre 99,5\,\% est très conservateur).
+
+\begin{figure}[H]\centering
+  \fig{04_reseau}\\[2pt]
+  \fig[0.85\linewidth]{04_sensibilite}
+  \caption{Réseau canal--canal filtré et sensibilité au pas $\Delta$ et au seuil de filtrage.}
+\end{figure}
+
+% =====================================================================
+\section{Partie II.A --- Séries temporelles et détection}\label{sec:ts}
+% =====================================================================
+\subsection{ARMA--GARCH Student sur 10 cibles (II.A.1)}
+Sur 10 cibles en période calme, on teste la stationnarité par ADF ($H_0$ : racine unitaire) et KPSS ($H_0$ : stationnarité) --- hypothèses opposées, donc complémentaires --- et la dépendance par Ljung--Box sur $r_t$ (autocorrélation $\Rightarrow$ ARMA) et $r_t^2$ (effet ARCH $\Rightarrow$ GARCH). L'ordre $(p,q)$ est choisi par AIC, puis on estime
+\begin{equation}
+  r_t=\mu+\sum_{i=1}^p\phi_ir_{t-i}+\varepsilon_t+\sum_{j=1}^q\theta_j\varepsilon_{t-j},\quad
+  \varepsilon_t=\sigma_t\eta_t,\quad \eta_t\sim t_\nu,\quad
+  \sigma_t^2=\omega+\alpha\varepsilon_{t-1}^2+\beta\sigma_{t-1}^2
+\end{equation}
+(Bollerslev [5]). $\alpha$ mesure la réaction au choc, $\beta$ la mémoire, $\alpha+\beta$ la persistance, de demi-vie $\log0{,}5/\log(\alpha+\beta)$.
+
+\paragraph{Résultats.} ADF rejette la racine unitaire pour les 10 séries ; KPSS ne rejette la stationnarité que pour une (PPT, $p=0{,}017$) : les log-rendements horaires sont stationnaires. Ljung--Box détecte un effet ARCH pour 9 séries sur 10. Le degré de liberté $\hat\nu$ médian vaut 3,0 (de 2,5 à 4,2) : queues très épaisses, variance à peine finie --- une loi normale sous-estimerait les grands mouvements. La persistance médiane est 0,99 ; pour 5 séries $\alpha+\beta\approx1$ (comportement IGARCH, volatilité \og intégrée\fg{}), ce qui est une limite du modèle. Après filtrage, $\hat\eta_t^2$ n'a plus d'autocorrélation significative pour 7 séries sur 10.
+
+\begin{figure}[H]\centering
+  \fig{05_garch_diagnostic}
+  \caption{Diagnostic GARCH : volatilité conditionnelle et QQ-plot des résidus (Student contre normale).}
+\end{figure}
+
+\subsection{CUSUM et Isolation Forest (II.A.2--3)}
+\paragraph{Fenêtres.} Estimation $[\tau-30\,\mathrm j,\tau-10\,\mathrm j]$, comptage des fausses alarmes $[\tau-10\,\mathrm j,\tau-72\,\mathrm h]$, détection $[\tau-72\,\mathrm h,\tau-1\,\mathrm h]$.
+
+\paragraph{CUSUM} (Page 1954). Sur les résidus standardisés $\hat\eta_t$ et sur $z^V_t$ :
+\begin{equation}
+  S_0=0,\qquad S_t=\max(0,\ S_{t-1}+u_t-k),\qquad \text{alarme si } S_t>h .
+\end{equation}
+Le CUSUM accumule de petits écarts répétés dans le même sens --- la signature d'achats d'initiés. Le seuil $h$ est calibré par simulation (innovations Student) pour un délai moyen avant fausse alarme $\mathrm{ARL}_0=720$\,h, soit une fausse alarme par mois et par série.
+
+\paragraph{Isolation Forest} (Liu et al.\ 2008) : un point anormal est isolé par peu de coupures aléatoires ; son score dépend de la profondeur moyenne d'isolement.
+
+\paragraph{Référence de hasard.} Un détecteur qui sonne souvent \og détecte\fg{} tout. Avec un taux de fausses alarmes $\lambda$ par jour et une fenêtre de 71\,h, la probabilité d'au moins une alarme par hasard (processus de Poisson) est
+\begin{equation}
+  P_{\text{hasard}}=1-e^{-\lambda\cdot 71/24}.
+\end{equation}
+
+\begin{table}[H]\centering\small
+\caption{Détection sur 60 pumps. Le gain réel est l'écart au taux de détection par hasard.}\label{tab:cusum}
+\begin{tabular}{lccccc}
+\toprule
+Détecteur & Détection & Avance méd. & FA / mois & Hasard & Gain réel\\
+\midrule
+\textbf{CUSUM rendement} & \textbf{33,3\,\%} & 23\,h & \textbf{2,6} & 22,5\,\% & \textbf{+10,8 pts}\\
+CUSUM volume & 58,3\,\% & 47\,h & 16,3 & 79,9\,\% & $-21{,}6$ pts\\
+CUSUM combiné & 66,7\,\% & 41\,h & 18,2 & 83,4\,\% & $-16{,}7$ pts\\
+CUSUM combiné ($h$ empirique) & 36,7\,\% & 42\,h & 5,7 & 43,0\,\% & $-6{,}3$ pts\\
+Isolation Forest & 35,0\,\% & 39\,h & 5,6 & 42,7\,\% & $-7{,}7$ pts\\
+\bottomrule
+\end{tabular}
+\end{table}
+Seul le CUSUM sur le rendement bat le hasard, de façon modeste mais réelle, avec un taux de fausses alarmes proche de la cible (2,6 par mois contre 1). Le CUSUM sur le volume échoue : le volume est fortement autocorrélé, l'hypothèse d'innovations indépendantes de la calibration ne tient pas et les fausses alarmes explosent. Un taux de détection seul est donc trompeur : il faut toujours le lire face au taux de fausses alarmes.
+
+\begin{figure}[H]\centering
+  \fig[0.48\linewidth]{06_arl0}\hfill\fig[0.48\linewidth]{06_cusum_exemple}
+  \caption{Gauche : $\mathrm{ARL}_0$ en fonction de $h$ (croissance exponentielle ; la Student exige un seuil plus haut que la normale). Droite : CUSUM rejoué sur un pump.}
+\end{figure}
+
+% =====================================================================
+\section{Partie II.B --- Apprentissage automatique et XAI}\label{sec:ml}
+% =====================================================================
+\paragraph{Modèles.} Régression logistique (LR), forêt aléatoire (RF), XGBoost et LightGBM. Les grilles d'hyperparamètres sont petites et régularisées (validation de 100 événements) et choisies sur $\HR{10}$ de validation.
+\paragraph{Déséquilibre.} Trois traitements : pondération des classes, sous-échantillonnage (20 négatifs par positif), et perte \emph{softmax} par événement, qui optimise directement le classement à l'intérieur de chaque événement :
+\begin{equation}
+  \mathcal L=-\sum_i\log\frac{e^{s(c_i^\star)}}{\sum_{c\in\mathcal C_i}e^{s(c)}}
+\end{equation}
+(implémentée pour XGBoost comme objectif personnalisé, de gradient $p-y$ et de hessien $p(1-p)$).
+
+\begin{table}[H]\centering\small
+\caption{Classement de la cible sur le test (moyenne $\pm$ écart-type, 5 graines).}\label{tab:ml}
+\begin{tabular}{lccccc}
+\toprule
+Modèle & $\HR{1}$ & $\HR{5}$ & $\HR{10}$ & $\HR{30}$ & AUC-PR\\
+\midrule
+Hasard & 0,004 & 0,018 & 0,036 & 0,107 & ---\\
+Heuristique \og barycentre du canal\fg{} & 0,014 & 0,111 & 0,235 & 0,521 & 0,018\\
+LR (pondération) & 0,051 & 0,281 & 0,461 & 0,719 & 0,041\\
+RF (pondération) & 0,152 & 0,427 & 0,591\,$\pm$\,0,022 & 0,723 & 0,102\\
+XGBoost (pondération) & 0,202 & 0,359 & 0,596\,$\pm$\,0,016 & 0,762 & \textbf{0,126}\\
+\textbf{LightGBM (pondération)} & 0,168 & \textbf{0,428} & \textbf{0,612\,$\pm$\,0,018} & 0,768 & 0,099\\
+XGBoost (sous-échantillonnage) & \textbf{0,204} & 0,403 & 0,533\,$\pm$\,0,020 & 0,749 & 0,080\\
+XGBoost (softmax par événement) & 0,169 & 0,415 & 0,528\,$\pm$\,0,054 & \textbf{0,792} & 0,101\\
+\midrule
+{[A1]} LR / RF & 0,156 / 0,189 & --- & 0,449 / 0,537 & 0,662 / 0,731 & ---\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Lecture.}
+\begin{itemize}
+  \item Tous les modèles appris dépassent largement le hasard (rapport $\approx17$ pour LightGBM) et l'heuristique sans apprentissage.
+  \item La famille B (prix et volumes Binance avant $\tau-1$\,h) fait passer $\HR{10}$ de 0,355 à 0,612 ($\times1{,}7$) : les prix d'avant le pump contiennent le signal d'accumulation de la Partie~I.
+  \item Nos RF et LR dépassent celles de [A1] (0,591 contre 0,537 ; 0,461 contre 0,449). Les ensembles de test diffèrent : la comparaison porte sur l'ordre de grandeur.
+  \item Le sous-échantillonnage donne le meilleur $\HR{1}$ mais dégrade $\HR{10}$ ; la perte softmax donne le meilleur $\HR{30}$.
+\end{itemize}
+
+\paragraph{Significativité.} Les deux meilleurs modèles, LightGBM et XGBoost, sont comparés événement par événement sur le succès $\HR{10}$ (graine 0). Test de McNemar exact : LightGBM seul réussit 13 fois, XGBoost seul 7 fois, $p=0{,}263$ ; bootstrap apparié : écart $+0{,}028$, IC à 95\,\% $[-0{,}014;\,+0{,}069]$. Les deux modèles sont \textbf{statistiquement équivalents}.
+
+\paragraph{Interprétation SHAP.} La valeur de Shapley d'une variable est sa contribution marginale moyenne sur toutes les coalitions de variables, et la somme des contributions égale la prédiction (Lundberg et Lee 2017) :
+\begin{equation}
+  \phi_j=\sum_{S\subseteq F\setminus\{j\}}w_S\bigl[f(S\cup\{j\})-f(S)\bigr],\qquad w_S=\frac{|S|!\,(|F|-|S|-1)!}{|F|!}.
+\end{equation}
+Les trois variables les plus importantes sont \texttt{log\_market\_cap\_usd}, \texttt{log\_hours\_since\_last\_pump} et \texttt{log\_volume\_usd}. Une grosse capitalisation fait baisser le score (cohérent avec le test KS) ; une crypto pompée récemment le fait monter (re-pumps) ; une hausse du volume trois jours avant (\texttt{zvol\_72h}) pousse vers le haut. Le graphe \emph{waterfall} justifie une alerte individuelle. SHAP explique le \emph{modèle}, pas la causalité.
+
+\begin{figure}[H]\centering
+  \fig[0.48\linewidth]{07_hr_curves}\hfill\fig[0.48\linewidth]{07_shap_beeswarm}
+  \caption{Gauche : courbes $\HR{k}$ des modèles. Droite : valeurs SHAP de LightGBM (rouge : valeur élevée de la variable).}
+\end{figure}
+
+% =====================================================================
+\section{Partie II.C --- Apprentissage profond}\label{sec:dl}
+% =====================================================================
+\paragraph{Architecture commune (PyTorch).} L'historique $\mathcal H_h(\tau)=(e_1,\dots,e_L)$, $L\le8$, aligné à droite, est encodé en $z_h$ ; chaque candidat a une requête $q_c$ ; un MLP calcule le score $s(c)$, entraîné avec la perte softmax par événement. Adam, arrêt précoce sur $\HR{10}$ de validation. Les encodeurs comparés :
+\begin{itemize}
+  \item \textbf{DNN} : $z_h$ = moyenne des embeddings ; \textbf{LSTM}, \textbf{GRU} : dernier état caché ; \textbf{TCN} : convolutions causales dilatées ;
+  \item \textbf{SNN} [A1] : attention positionnelle propre à chaque candidat,
+  \begin{equation}
+    \alpha_l=\operatorname{softmax}_l\bigl(q_c^\top W e_l+p_{L-l}\bigr),\qquad z_h=\sum_l\alpha_l e_l .
+  \end{equation}
+\end{itemize}
+
+\paragraph{Corrélations à saut.} Le terme $p_{L-l}$ est un biais appris qui ne dépend que de la distance de $e_l$ au pump le plus récent. Le softmax peut ainsi favoriser le 4\textsuperscript{e} pump précédent plutôt que le 1\textsuperscript{er} : les canaux évitent de re-pomper immédiatement le dernier coin mais y reviennent quelques pumps plus tard. Un RNN, dont la mémoire décroît avec le temps, capte mal ces dépendances qui \og sautent\fg{} des positions.
+
+\paragraph{Démarrage à froid (SNN$_S$).} L'embedding d'identité appris est remplacé par l'embedding de mots \texttt{wv\_embedding.pkl} de [A1], gelé. La correspondance coin $\to$ ligne (377 coins, sans doublon) a été extraite des fichiers \texttt{train\_sample}/\texttt{test\_sample} de [A1]. Le fichier est chargé par un \emph{unpickler} sécurisé qui n'accepte que des tableaux numpy.
+
+\begin{table}[H]\centering\small
+\caption{Réseaux de neurones sur le test (moyenne $\pm$ écart-type, 5 graines).}\label{tab:dl}
+\begin{tabular}{lcccc}
+\toprule
+Modèle & $\HR{1}$ & $\HR{10}$ & $\HR{30}$ & AUC-PR\\
+\midrule
+DNN & 0,072 & 0,431\,$\pm$\,0,037 & 0,700 & 0,039\\
+LSTM & 0,074 & 0,437\,$\pm$\,0,025 & 0,688 & 0,039\\
+GRU & 0,084 & 0,443\,$\pm$\,0,032 & 0,704 & 0,041\\
+TCN & \textbf{0,089} & 0,407\,$\pm$\,0,031 & 0,691 & 0,038\\
+SNN & 0,079 & 0,416\,$\pm$\,0,055 & 0,675 & 0,037\\
+SNN sans terme de position & 0,078 & 0,418\,$\pm$\,0,051 & 0,678 & 0,037\\
+SNN sans identité du coin & 0,077 & 0,476\,$\pm$\,0,013 & 0,690 & 0,043\\
+\textbf{SNN$_S$ (embedding de mots [A1])} & 0,071 & \textbf{0,480\,$\pm$\,0,034} & \textbf{0,704} & \textbf{0,043}\\
+\midrule
+{[A1]} TCN & 0,256 & 0,573 & 0,770 & ---\\
+{[A1]} SNN & 0,260 & 0,596 & 0,797 & ---\\
+{[A1]} SNN$_S$ (époque choisie sur le test) & 0,277 & 0,623 & 0,823 & ---\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Ablation et démarrage à froid : $\HR{10}$ selon que la cible a déjà été vue à l'entraînement (graine 0 ; 45\,\% des cibles du test sont nouvelles).}\label{tab:cold}
+\begin{tabular}{lccc}
+\toprule
+Modèle & Global & Cibles connues & Cibles nouvelles\\
+\midrule
+SNN & 0,452 & 0,773 & 0,061\\
+SNN sans identité & 0,475 & 0,798 & 0,082\\
+SNN$_S$ & 0,502 & 0,790 & 0,153\\
+RF & 0,581 & 0,807 & 0,306\\
+XGBoost & 0,604 & 0,756 & \textbf{0,418}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Lecture.}
+\begin{itemize}
+  \item SNN$_S$ est le meilleur réseau : l'embedding de mots multiplie par 2,5 le $\HR{10}$ sur les cibles nouvelles (0,061 $\to$ 0,153), ce qui confirme le message de [A1]. Les arbres restent toutefois meilleurs sur ces cibles (XGBoost 0,418), car leurs variables de marché existent pour tout candidat.
+  \item Retirer l'identité du coin \emph{améliore} le SNN (0,416 $\to$ 0,476) : avec 637 événements d'entraînement, l'embedding d'identité sur-apprend. Retirer le terme de position ne change rien : l'effet de saut existe mais est faible ici.
+  \item \textbf{Écart à [A1].} Le SNN$_S$ de [A1] (0,623) est optimiste : la meilleure époque y est choisie sur le test, alors que nous arrêtons sur la validation. Les jeux de variables diffèrent aussi.
+  \item \textbf{Conclusion} : sur ce volume de données, \textbf{arbres + famille B $\ge$ réseaux}.
+\end{itemize}
+
+\begin{figure}[H]\centering
+  \fig{08_attention_position}\\[2pt]
+  \fig[0.7\linewidth]{08_attention_exemple}
+  \caption{Poids d'attention $\alpha_l$ du SNN : moyenne par position (haut) et exemple de candidats regardant des pumps passés différents (bas).}
+\end{figure}
+
+\paragraph{Reproduction TensorFlow~1 du SNN de [A1] (II.C.2).} Le code original (script \texttt{run\_train.py}, option \texttt{-{}-model=snn} ; TensorFlow~1.15, Python~3.7) est exécuté dans un environnement conda séparé, dossier \texttt{reproduction\_tf1}. Le script rapporte l'époque 30 (notre protocole) et la meilleure époque sur le test (\og comme [A1]\fg{}). Sous Windows, la fonction de calcul des HR@k de [A1] échoue (\texttt{dtype=int} vaut 32 bits et les horodatages débordent) ; nous avons remplacé ce type par \texttt{int64}, ce qui reproduit le comportement Linux sans modifier les scores.
+
+\begin{table}[H]\centering\small
+\caption{SNN$_S$ de [A1] ré-exécuté avec son code et ses données (une exécution, 30 époques, CPU).}\label{tab:tf1}
+\begin{tabular}{lcccc}
+\toprule
+ & AUC & $\HR{1}$ & $\HR{10}$ & $\HR{30}$\\
+\midrule
+SNN$_S$ TF1, époque 30 (= meilleure époque sur le test) & 0,930 & 0,242 & 0,546 & 0,797\\
+{[A1]} SNN$_S$ publié & --- & 0,277 & 0,623 & 0,823\\
+Notre SNN$_S$ PyTorch (5 graines) & --- & 0,071 & 0,480 & 0,704\\
+\bottomrule
+\end{tabular}
+\end{table}
+Avec le code et les données de [A1], l'époque 30 est aussi la meilleure sur le test : le choix de l'époque n'introduit ici aucun biais. Le score obtenu ($\HR{10}=0{,}546$) reste pourtant inférieur au score publié (0,623) : nous ne reproduisons pas exactement le résultat de [A1], l'écart pouvant venir de la graine, de la version des bibliothèques ou d'une configuration non publiée. Il dépasse notre SNN$_S$ PyTorch (0,480), qui n'a pas les 138 variables de [A1], mais reste sous notre LightGBM (0,612). La conclusion \og arbres $\ge$ réseaux\fg{} tient donc aussi face au code original.
+
+% =====================================================================
+\section{Partie II.D --- Prévision du BTC à 48\,h}\label{sec:btc}
+% =====================================================================
+\paragraph{Modèles.} Le log-prix du BTC est non stationnaire (ADF $p=0{,}56$) et le log-rendement stationnaire (ADF $p<10^{-3}$) : on différencie une fois ($d=1$). Nous comparons à la prévision naïve (\og le prix restera le dernier observé\fg{}) :
+\begin{itemize}
+  \item \textbf{ARIMA}$(p,1,q)$ : $\phi(L)(1-L)y_t=\theta(L)\varepsilon_t$ ;
+  \item \textbf{SARIMA} avec saison $s=24$\,h : $\phi(L)\Phi(L^{s})(1-L)y_t=\theta(L)\Theta(L^{s})\varepsilon_t$ ;
+  \item \textbf{ARIMAX} : ARIMA plus le score de sentiment VADER (Hutto et Gilbert 2014) des messages Telegram, moyenné sur 24\,h, en variable exogène ;
+  \item \textbf{LSTM} sur 200\,h d'historique ;
+  \item \textbf{Chronos} (Amazon) : modèle de fondation pour séries temporelles, utilisé sans apprentissage (\emph{zero-shot}).
+\end{itemize}
+Évaluation en validation glissante, MAE en dollars, et test de Diebold--Mariano sur la différence de pertes $d_t=|e_{1,t}|-|e_{2,t}|$ :
+$\mathrm{DM}=\bar d/\sqrt{\widehat{\mathrm{Var}}(\bar d)}$, avec correction de Harvey--Leybourne--Newbold.
+
+\begin{table}[H]\centering\small
+\caption{Prévision du prix du BTC à 48\,h (juin--septembre 2021).}
+\begin{tabular}{lccc}
+\toprule
+Modèle & MAE (\$) & Relative au naïf & DM contre naïf ($p$)\\
+\midrule
+SARIMA & 999 & 0,999 & 0,958\\
+Naïf & 1\,000 & 1,000 & ---\\
+ARIMAX (VADER) & 1\,003 & 1,004 & 0,614\\
+ARIMA & 1\,004 & 1,005 & 0,562\\
+LSTM & 1\,019 & 1,020 & 0,331\\
+Chronos & 1\,131 & 1,132 & \textbf{0,017}\\
+\bottomrule
+\end{tabular}
+\end{table}
+Aucun modèle ne bat significativement le naïf : à 48\,h le BTC se comporte comme une marche aléatoire (efficience au sens faible), résultat attendu pour un actif très liquide. Chronos est \emph{significativement moins bon} (+13\,\% de MAE) : un modèle de fondation \emph{zero-shot} ne capte pas la dynamique du BTC en 2021 --- plus grand ne veut pas dire meilleur. La corrélation entre sentiment et rendement futur vaut 0,04 : le sentiment des canaux de pump reflète leur activité, pas l'état du marché.
+
+\begin{figure}[H]\centering
+  \fig{09_prevision}
+  \caption{Prévisions à 48\,h des différents modèles face au prix réalisé.}
+\end{figure}
+
+% =====================================================================
+\section{Démonstration : un événement rejoué heure par heure}\label{sec:demo}
+% =====================================================================
+Le notebook \texttt{10\_demo\_evenement\_rejoue} rejoue un événement du test de $\tau-72$\,h à $\tau$ : statistiques CUSUM et alarmes heure par heure, puis classement des candidats à $\tau-1$\,h, puis révélation de la cible. Événement 762 (canal C090, Binance, 22/05/2021 17:00 UTC) : alarme CUSUM \textbf{4\,h avant} $\tau$, cible EVX classée \textbf{2\textsuperscript{e} sur 260} à $\tau-1$\,h.
+
+\textbf{Honnêteté} : cet exemple est \emph{choisi} (premier événement du test où la cible est dans le top 10 et où une alarme précède $\tau-1$\,h). Sur l'ensemble du test, la cible est dans le top 10 pour 57\,\% des événements ; l'exemple est donc favorable mais pas typique. Le message est la complémentarité : le CUSUM dit \og il se passe quelque chose\fg{}, le classement dit \og sur quelle crypto\fg{}.
+
+\begin{figure}[H]\centering
+  \fig{10_demo}
+  \caption{Rejeu de l'événement 762 : statistique CUSUM et alarmes (haut), classement à $\tau-1$\,h (bas).}
+\end{figure}
+
+% =====================================================================
+\section{Discussion, limites et éthique}\label{sec:discussion}
+% =====================================================================
+\paragraph{Ce que les résultats établissent.} (1) Le phénomène est réel et coordonné : pré-pump significatif, homogénéité intra-canal, coordination inter-canaux. (2) La cible est prévisible bien au-delà du hasard ($\HR{10}=0{,}612$ contre 0,036). (3) La détection en temps réel apporte un gain modeste mais vérifié (+10,8 points).
+
+\paragraph{Limites.}
+\begin{itemize}
+  \item \textbf{Taille du test} : 217 événements, et les échantillons d'un même pump relayé par plusieurs canaux sont corrélés. McNemar suppose l'indépendance ; un bootstrap par grappes de pumps serait plus juste et élargirait les intervalles.
+  \item \textbf{Détection} : 33\,\% seulement ; volume et Isolation Forest ne battent pas le hasard. Pour 5 cibles sur 10, $\alpha+\beta\approx1$ (IGARCH) : la calibration de $h$ est approximative.
+  \item \textbf{Démarrage à froid} : $\HR{10}\le0{,}42$ pour les cibles jamais vues, contre $\approx0{,}8$ pour les cibles connues.
+  \item \textbf{Données} : 271 couples sans chandeliers Binance (mis à 0, neutre mais non informatif) ; une seule période (2019--2022) ; univers limité aux coins encore accessibles par l'API.
+  \item \textbf{Comparaison à [A1]} biaisée en leur faveur (époque choisie sur le test) ; leur code ré-exécuté donne $\HR{10}=0{,}546$ au lieu des 0,623 publiés (une seule exécution).
+\end{itemize}
+
+\paragraph{Coût des faux positifs.} Le CUSUM rendement émet 2,6 fausses alarmes par mois et par coin : sur $\approx190$ coins surveillés, c'est environ 500 alarmes par mois pour une dizaine de vrais pumps. Une alarme seule ne peut donc pas déclencher une déclaration d'ordre suspect (MiCA, art.~92) : elle doit être croisée avec le classement à $\tau-1$\,h (top 10 sur $\approx190$) puis vérifiée par un humain. Une fausse accusation pénalise un projet légitime et peut provoquer des ventes injustifiées ; publier une liste de \og cibles probables\fg{} pourrait même déclencher l'achat que l'on veut empêcher.
+
+\paragraph{Éthique.} Le projet vise la détection et la protection des investisseurs ; toute utilisation des modèles pour participer à un P\&D est interdite. Les canaux sont anonymisés, les données de [A1] (sans licence) ne sont pas redistribuées, et aucun résultat du mode démonstration (données simulées) n'apparaît dans ce rapport.
+
+% =====================================================================
+\section{Conclusion}
+% =====================================================================
+Avec un protocole strict (découpage chronologique, aucune variable après $\tau-1$\,h, 5 graines, tests de significativité et tests automatiques de non-fuite), nous avons reproduit et étendu [A1] et [A2]. Le résultat le plus solide : \textbf{un modèle à base d'arbres, alimenté par le profil du coin et le prix des jours précédents, place la cible dans le top 10 sur 190 candidats dans 61\,\% des cas}, à égalité statistique avec XGBoost et au-dessus des réseaux de neurones sur ce volume de données. Côté séries temporelles, le CUSUM sur résidus GARCH est le seul détecteur qui bat le hasard, et aucun modèle --- Chronos compris --- ne bat la marche aléatoire pour le BTC à 48\,h.
+
+% =====================================================================
+\begin{thebibliography}{9}\small
+\bibitem{a1} [A1] S.~Hu, Z.~Zhang, S.~Lu, B.~He, Z.~Li. Sequence-based target coin prediction for cryptocurrency pump-and-dump. \emph{Proc.\ ACM Manag.\ Data}, 1(1), art.~6, 2023. arXiv:2204.12929.
+\bibitem{a2} [A2] D.~Pacheco, P.-M.~Hui, C.~Torres-Lugo, B.~T.~Truong, A.~Flammini, F.~Menczer. Uncovering coordinated networks on social media: methods and case studies. \emph{ICWSM}, 15:455--466, 2021.
+\bibitem{repo} [3] S.~Hu et al. \emph{Pump-and-Dump-Detection-on-Cryptocurrency}, dépôt GitHub.
+\bibitem{xu} [4] J.~Xu, B.~Livshits. The anatomy of a cryptocurrency pump-and-dump scheme. \emph{USENIX Security}, 2019.
+\bibitem{boll} [5] T.~Bollerslev. Generalized autoregressive conditional heteroskedasticity. \emph{J.\ Econometrics}, 31(3):307--327, 1986.
+\bibitem{blondel} [6] V.~D.~Blondel et al. Fast unfolding of communities in large networks. \emph{J.\ Stat.\ Mech.}, P10008, 2008.
+\bibitem{page} E.~S.~Page. Continuous inspection schemes. \emph{Biometrika}, 41:100--115, 1954.
+\bibitem{liu} F.~T.~Liu, K.~M.~Ting, Z.-H.~Zhou. Isolation forest. \emph{ICDM}, 2008.
+\bibitem{lgbm} G.~Ke et al. LightGBM: a highly efficient gradient boosting decision tree. \emph{NeurIPS}, 2017.
+\bibitem{xgb} T.~Chen, C.~Guestrin. XGBoost: a scalable tree boosting system. \emph{KDD}, 2016.
+\bibitem{shap} S.~M.~Lundberg, S.-I.~Lee. A unified approach to interpreting model predictions. \emph{NeurIPS}, 2017.
+\bibitem{chronos} A.~F.~Ansari et al. Chronos: learning the language of time series. \emph{TMLR}, 2024.
+\bibitem{vader} C.~J.~Hutto, E.~Gilbert. VADER: a parsimonious rule-based model for sentiment analysis of social media text. \emph{ICWSM}, 2014.
+\bibitem{dm} F.~X.~Diebold, R.~S.~Mariano. Comparing predictive accuracy. \emph{J.\ Bus.\ Econ.\ Stat.}, 13(3):253--263, 1995.
+\bibitem{mackinlay} A.~C.~MacKinlay. Event studies in economics and finance. \emph{J.\ Econ.\ Lit.}, 35(1):13--39, 1997.
+\bibitem{reg} Règlement (UE) 596/2014 (MAR) ; règlement (UE) 2023/1114 (MiCA), art.~91--92.
+\end{thebibliography}
+
+% =====================================================================
+\appendix
+\section{Contribution de chaque membre}
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{llXXl}
+\toprule
+Rôle & Volet & Partie I & Partie II & Membre\\
+\midrule
+E1 & Données et dépôt & I.2, téléchargement Binance/CoinGecko & II.B.1 jeu de classement, \texttt{make all} & \afaire{nom}\\
+E2 & Bibliographie, rapport & I.1, MAR/MiCA & rédaction, éthique, bonus II.D & \afaire{nom}\\
+E3 & Économétrie & I.3 étude d'événement & II.A.1 ARMA--GARCH & \afaire{nom}\\
+E4 & Réseaux et tests & I.5 réseau, modèle nul & II.A.2--3 CUSUM, Isolation Forest, tests & \afaire{nom}\\
+E5 & Apprentissage automatique & I.4 homogénéité & II.B LR, RF, XGBoost, LightGBM, SHAP & \afaire{nom}\\
+E6 & Apprentissage profond & SNN du dépôt (TF1) & II.C LSTM, GRU, TCN, SNN, SNN$_S$ & Ahmed Hsini\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Les contributions sont vérifiables dans l'historique Git (commits signés, étiquette \texttt{v1.0}).
+
+\section{Reproductibilité}
+\begin{itemize}
+  \item Structure : \texttt{README.md}, \texttt{environment.yml} (Python 3.11), \texttt{data/download\_data.py} (sans données volumineuses), \texttt{src/}, un notebook par tâche (\texttt{notebooks/partie1\_expertise/00--04}, \texttt{notebooks/partie2\_modelisation/05--10}), \texttt{results/}.
+  \item \texttt{make all} (ou \texttt{python run\_all.py} sous Windows) télécharge les prix et ré-exécute les 11 notebooks, qui régénèrent chaque tableau et chaque figure de ce rapport ; graines fixées (0 à 4).
+  \item 17 tests automatiques (\texttt{make test}) : non-fuite temporelle, découpage chronologique, $\HR{k}$ sur un exemple calculé à la main, départage aléatoire des ex-æquo, CUSUM, Diebold--Mariano, refus des fichiers pickle non numpy. Ils ont révélé une erreur d'unité ($\mu$s/ns) dans une fonction utilitaire non utilisée par le pipeline : corrigée, résultats inchangés.
+\end{itemize}
+
+\section{Correspondance avec les demandes de l'enseignant}
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Demande & Où dans le projet\\
+\midrule
+ARIMA, SARIMA & §\ref{sec:btc}, notebook 09 (et ARMA--GARCH, §\ref{sec:ts}, notebook 05)\\
+Réseaux de neurones & §\ref{sec:dl}, notebook 08 (DNN, LSTM, GRU, TCN, SNN, SNN$_S$) ; LSTM au notebook 09\\
+Partie séries temporelles & §\ref{sec:ts} (stationnarité, ARMA--GARCH, CUSUM) et §\ref{sec:btc}\\
+Chronos & §\ref{sec:btc}, notebook 09\\
+Random Forest, XGBoost & §\ref{sec:ml}, notebook 07\\
+XAI & SHAP (beeswarm, dépendance, waterfall), §\ref{sec:ml} ; poids d'attention du SNN, §\ref{sec:dl}\\
+Git & dépôt versionné, commits signés, étiquette \texttt{v1.0} \afaire{à créer}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\end{document}

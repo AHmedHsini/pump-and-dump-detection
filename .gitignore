@@ -1,0 +1,31 @@
+# données : non redistribuées (dépôt [A1] sans licence) -> python data/download_data.py
+data/raw/
+data/binance/
+data/processed/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+.jupyter_kernels/
+reproduction_tf1/A1_repo/
+reproduction_tf1/_train/
+reproduction_tf1/_test/
+reproduction_tf1/*.tar.gz
+reproduction_tf1/log_*.txt
+data/raw/coin2id_a1.csv
+
+# journaux d execution locaux
+logs/
+*.bat.log
+.pytest_cache/
+
+# rapport : fichiers générés (le PDF final Rapport_PumpDump.pdf, lui, est versionné)
+rapport_overleaf.zip
+rapport_latex/main.pdf
+rapport_latex/*.aux
+rapport_latex/*.log
+rapport_latex/*.toc
+rapport_latex/*.out
+
+# ancien brouillon (remplacé par rapport_latex/)
+RAPPORT_suite.md

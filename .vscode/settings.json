@@ -1,0 +1,6 @@
+{
+  "jupyter.notebookFileRoot": "${fileDirname}",
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe",
+  "python.analysis.extraPaths": ["${workspaceFolder}"],
+  "files.exclude": {"**/__pycache__": true, "_ancienne_version": false}
+}

@@ -1,0 +1,6 @@
+méthode,taux_detection,avance_mediane_h,fausses_alarmes_par_jour,n,fausses alarmes / mois,détection par hasard,gain réel (pts)
+CUSUM combiné,0.667,41.0,0.607,60,18.2,0.834,-16.7
+CUSUM combiné (h empirique),0.367,41.501,0.19,60,5.7,0.43,-6.3
+CUSUM rendement,0.333,23.304,0.086,60,2.6,0.225,10.8
+CUSUM volume,0.583,47.001,0.543,60,16.3,0.799,-21.6
+Isolation Forest,0.35,39.002,0.188,60,5.6,0.427,-7.7

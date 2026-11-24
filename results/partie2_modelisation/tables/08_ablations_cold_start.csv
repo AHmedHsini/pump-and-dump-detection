@@ -1,0 +1,8 @@
+modèle,HR@10 global,HR@10 cibles connues,HR@10 cibles nouvelles
+DNN,0.47,0.798,0.071
+SNN,0.452,0.773,0.061
+SNN sans position,0.456,0.773,0.071
+SNN sans identité (cold start),0.475,0.798,0.082
+SNN_S (embedding de mots [A1]),0.502,0.79,0.153
+RF,0.581,0.807,0.306
+XGB,0.604,0.756,0.418

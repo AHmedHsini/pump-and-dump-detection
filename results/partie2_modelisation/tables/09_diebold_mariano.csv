@@ -1,0 +1,6 @@
+comparaison,DM,p_value,mean_loss_diff
+ARIMA vs Naïf,0.5826,0.5623,4.5746
+SARIMA vs Naïf,-0.0529,0.958,-0.8628
+ARIMAX (VADER) vs Naïf,0.5065,0.6144,3.7534
+LSTM vs Naïf,0.9807,0.3307,19.8678
+Chronos vs Naïf,2.4613,0.0167,131.8033

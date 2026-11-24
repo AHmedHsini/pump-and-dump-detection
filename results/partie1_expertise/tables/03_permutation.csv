@@ -1,0 +1,7 @@
+canaux avec ≥ n cibles,nb canaux,statistique,observé,moyenne sous H0,p
+3,68,S-barre (sujet),0.058,0.017,0.0324
+3,68,toutes paires,0.066,0.017,0.0001
+5,43,S-barre (sujet),0.079,0.022,0.0002
+5,43,toutes paires,0.067,0.022,0.0001
+10,25,S-barre (sujet),0.076,0.024,0.0001
+10,25,toutes paires,0.066,0.024,0.0001

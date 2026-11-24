@@ -1,0 +1,7 @@
+modèle,AUC,HR@1,HR@3,HR@5,HR@10,HR@20,HR@30
+"SNN_S TF1 (époque 30, protocole)",0.93,0.242,0.383,0.467,0.546,0.674,0.797
+"SNN_S TF1 (meilleure époque 30 sur le test, comme [A1])",0.93,0.242,0.383,0.467,0.546,0.674,0.797
+"SNN TF1 (époque 30, protocole)",0.804,0.145,0.247,0.264,0.357,0.476,0.551
+"SNN TF1 (meilleure époque 16 sur le test, comme [A1])",0.83,0.176,0.286,0.383,0.485,0.524,0.643
+"DNN TF1 (époque 30, protocole)",0.908,0.119,0.291,0.392,0.471,0.639,0.758
+"DNN TF1 (meilleure époque 15 sur le test, comme [A1])",0.879,0.084,0.181,0.26,0.471,0.555,0.665
