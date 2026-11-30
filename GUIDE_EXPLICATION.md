@@ -81,15 +81,17 @@ Notebook fih texte barka, yjaweb 3al 4 questions :
 - **ARMA(p,q)** choisi b'**AIC** ; **GARCH(1,1)** (Bollerslev 1986) b'innovations **Student** (queues épaisses).
 - α = réaction lel choc, β = mémoire, α+β = persistance, demi-vie = log 0,5 / log(α+β), ν sghir = valeurs extrêmes barcha.
 - Diagnostic : Ljung–Box 3al résidus + **QQ-plot** (Student vs normale).
-- **Résultats** (10 cibles) : 10/10 stationnaires (ADF + KPSS), effet ARCH 9/10, **ν médian ≈ 3** (queues très épaisses), α+β médian 0,98. **4/10 → α+β ≈ 1 (IGARCH)** : volatilité "intégrée", à citer comme limite. Ba3d el modèle, Ljung–Box ma y'l9ach effet ARCH fel 8/10.
+- **Résultats** (10 cibles) : ADF rejette la racine unitaire 10/10 ; KPSS **rejette** la stationnarité pour **PPT** (p = 0,017) → ADF w KPSS ma yetfe9ouch 3la PPT : stationnaire **9/10** bark, PPT b'réserve. Effet ARCH **8/10**, **ν médian ≈ 3** (queues très épaisses), α+β médian 0,98. **4/10 → α+β ≈ 1 (IGARCH)** : volatilité "intégrée", à citer comme limite. Ba3d el modèle, Ljung–Box ma y'l9ach effet ARCH fel 8/10.
 
 ## 06 — CUSUM + Isolation Forest (II.A.2-3) ✅ données réelles (~70 %)
-- Fenêtres : estimation [τ−30 j, τ−10 j], fausses alarmes [τ−10 j, τ−72 h], détection [τ−72 h, τ−1 h].
+- **Horodatage** : bougie Binance mdétée b'heure d'ouverture t, ama close/volume ma ya3rafhomch 7ad ella à **t + 1 h** → signaux w alarmes mdétyin à la **clôture**. El bougie elli t7el à τ − 1 h tetsakker à τ → ma t'7sebch détection.
+- Fenêtres (heure de disponibilité) : estimation (τ−30 j, τ−10 j], fausses alarmes [τ−10 j, τ−72 h), détection [τ−72 h, τ−1 h].
+- **Calibration puis test** : 290 pumps avant 2021-05-10 (calibration) → ν médian, seuils h, choix de la méthode **gelés** ; 41 pumps après (test) → évaluation wa7da. 5 graines (ARL₀ simulé + Isolation Forest).
 - **CUSUM** (Page 1954) : $S_t = \max(0, S_{t-1} + u_t - k)$ → y'accumuli les petits écarts répétés (achats d'initiés).
 - **h calibré par ARL₀ = 720 h** (≈ 1 fausse alarme par mois), b'simulation Student.
 - **Isolation Forest** (Liu 2008) : point anormal yet3azel b'9lil men coupures.
 - Métriques : taux de détection, avance (sa3at 9bal τ), fausses alarmes par mois, w **détection par hasard** $1 - e^{-\lambda \cdot 71/24}$ (Poisson) : detector elli ysonni barcha y"détecti" kol chay b'hasard.
-- **Résultats** (60 pumps) : **CUSUM rendement** = 33 % détectés (avance médiane 23 h), 2,6 fausses alarmes/mois, hasard = 22,5 % → **gain réel +10,8 pts** (el wa7id elli yghleb el hasard). **CUSUM volume** : 16 fausses alarmes/mois (volume autocorrélé → calibration ARL₀ ma tekhdemch) → a9al mel hasard. Variante **h empirique** w Isolation Forest : ta9riban kif el hasard.
+- **Résultats** : méthode retenue 3al calibration = **CUSUM rendement** (+4,0 pts). 3al test (41 pumps) : **24 %** détectés (avance médiane 23 h), 2,5 fausses alarmes/mois, hasard = 22 % → **+2,5 pts, non significatif** (binomial p = 0,41 ; IC95 détection [14 % ; 39 %]). **CUSUM volume** : 13,5 fausses alarmes/mois → a9al mel hasard. Variante **h empirique** w Isolation Forest : a9al mel hasard. 9dim (alarmes à l'ouverture, 60 pumps mkhaltin) kén +10,8 pts : **optimiste**, corrigé.
 - **Message lel jury** : "taux de détection" wa7dou ygharrer ; lazem dima nqarnou bel hasard.
 
 ## 07 — ML + XAI (II.B) ✅ données réelles + famille B (prix Binance)
@@ -99,17 +101,18 @@ Notebook fih texte barka, yjaweb 3al 4 questions :
 |---|---|---|---|
 | Hasard | 0,004 | 0,036 | 0,107 |
 | Heuristique « proche des cibles passées du canal » | 0,014 | 0,235 | 0,521 |
-| Régression logistique | 0,051 | 0,461 | 0,719 |
-| Random Forest | 0,152 | 0,591 ± 0,022 | 0,723 |
-| XGBoost | 0,202 | 0,596 ± 0,016 | 0,762 |
-| **LightGBM** | 0,168 | **0,612 ± 0,018** | 0,768 |
-| XGBoost sous-échantillonné | **0,204** | 0,533 | 0,749 |
-| XGBoost softmax par événement | 0,169 | 0,528 | **0,792** |
+| Régression logistique | 0,051 | 0,456 | 0,719 |
+| Random Forest | 0,159 | 0,595 ± 0,017 | 0,724 |
+| XGBoost | 0,199 | 0,589 ± 0,019 | 0,775 |
+| **LightGBM** | 0,148 | **0,619 ± 0,019** | 0,754 |
+| XGBoost sous-échantillonné | **0,207** | 0,530 | **0,787** |
+| XGBoost softmax par événement | 0,187 | 0,540 | 0,774 |
 | [A1] LR / RF | 0,156 / 0,189 | 0,449 / 0,537 | 0,662 / 0,731 |
 
-- B'famille B, el HR@10 tla3 men **0,355 → 0,612** (×1,7) : les prix 9bal el pump fihom signal (accumulation discrète mta3 les organisateurs). Taw **nghalbou [A1] RF (0,537)** w LR (0,449).
-- Remarque honnête : 9bal correction mta3 el fuite par valeurs manquantes, LGBM kén 3and 0,678 → el far9 (0,066) kén **artefact**. 9oulha lel jury : hedhi preuve elli el protocole sérieux.
-- **McNemar LGBM vs XGB : p = 0,263** → statistiquement équivalents. HR@1 : sous-échantillonnage y3awen chwaya (0,204) ama yfasad el HR@10.
+- B'famille B, el HR@10 mta3 LightGBM tla3 men **0,294 → 0,619** (×2,1 ; ablation fel notebook 07, 5 graines) : les prix 9bal el pump fihom signal (accumulation discrète mta3 les organisateurs). Taw **nghalbou [A1] RF (0,537)** w LR (0,449).
+- **Zouz constats mafsoulin** : (1) **choix 3al validation** : RF w XGBoost ex æquo (0,56), LightGBM 0,34 → modèle retenu = **RF** (test : 0,595 ± 0,017), howa elli fel démo (notebook 10). (2) **constat a posteriori 3al test** : LightGBM 3andou a7sen HR@10 observé (0,619), ba3dou RF (0,595) w XGBoost (0,589). Ma n9oulouch "LightGBM w XGBoost houma a7sen zouz".
+- Remarque honnête : 9bal correction mta3 el fuite par valeurs manquantes (NaN → 0), awel version kén 3andha HR@10 gonflé (**artefact** : "pas de données ⇒ cible"). El score hedheka ma tsajjalch fi 7atta fichier → ma n'9oulouhch b'ra9m. 9oulha lel jury : hedhi preuve elli el protocole sérieux.
+- **McNemar LGBM vs XGB : p = 0,189** (comparaison **exploratoire** : el paire khtarha el notebook 3al **test** — awel zouz selon HR@10 mta3 score moyen 3al 5 graines : LGBM 0,636, XGB 0,604, RF 0,581) → **pas de différence significative détectée** (mech preuve d'équivalence : lazem test d'équivalence, ex. TOST). Bootstrap : +0,032, IC95 [−0,009 ; +0,074]. HR@1 : sous-échantillonnage y3awen (0,207) ama yfasad el HR@10.
 - **SHAP** : top 3 = `log_market_cap_usd`, `log_hours_since_last_pump`, `log_volume_usd`. Effets positifs forts : `z_turnover`, `log_market_cap_btc`, `zvol_72h` (volume yetla3 3 jours 9bal) ; négatifs : `volatility_72h`, `zvol_60h`. Capitalisation kbira → score yahbet (kif KS) ; crypto pompée récemment → score ytla3 (re-pumps).
 - **Waterfall** = explication mta3 alerte wa7da (local).
 
@@ -117,20 +120,20 @@ Notebook fih texte barka, yjaweb 3al 4 questions :
 | modèle | HR@1 | HR@10 | HR@30 |
 |---|---|---|---|
 | DNN | 0,072 | 0,431 | 0,700 |
-| LSTM | 0,074 | 0,437 | 0,688 |
-| GRU | 0,084 | 0,443 | 0,704 |
+| LSTM | 0,074 | 0,436 | 0,688 |
+| GRU | 0,084 | 0,444 | 0,703 |
 | TCN | 0,089 | 0,407 | 0,691 |
-| SNN | 0,079 | 0,416 | 0,675 |
+| SNN | 0,079 | 0,414 | 0,676 |
 | SNN sans position | 0,078 | 0,418 | 0,678 |
 | SNN sans identité (cold start) | 0,077 | 0,476 | 0,690 |
-| **SNNₛ (embedding de mots [A1])** | 0,071 | **0,480 ± 0,034** | **0,704** |
+| **SNNₛ (embedding de mots [A1])** | 0,066 | **0,478 ± 0,035** | 0,700 |
 | [A1] TCN / SNN / SNNₛ | 0,256 / 0,260 / 0,277 | 0,573 / 0,596 / 0,623 | 0,770 / 0,797 / 0,823 |
 
 - **SNN** : $\alpha_l = \text{softmax}(q_c^\top W e_l + p_{L-l})$. Kol candidat y'regardi el historique b'tari9tou. $p_{L-l}$ = biais selon l'ancienneté → **corrélation à saut**.
 - **SNNₛ** : nafs el SNN, ama l'identité mta3 kol crypto ma tet3allemch : nest3mlou **`wv_embedding.pkl` mta3 [A1]** (vecteur word2vec appris 3al messages Telegram, **gelé**). El correspondance crypto → ligne (377 cryptos, `data/raw/coin2id_a1.csv`) tekhrjet men `train_sample.csv`/`test_sample.csv` mta3 [A1]. → **a7sen réseau : HR@10 = 0,480**, HR@30 = 0,704.
-- **Cold start** (HR@10) : cibles connues ≈ 0,77–0,81 pour tous ; **cibles nouvelles : SNN 0,061 → SNNₛ 0,153 (×2,5)**, ama RF 0,31 w XGB 0,42 a7sen. Hedha bidhabt el message mta3 [A1] : el sens mta3 el klam (word embedding) y3awen 3al cryptos jdod, khater el vecteur mawjoud 7atta ken el crypto ma tpompatch 9bal.
+- **Cold start** (HR@10) : cibles connues ≈ 0,77–0,81 pour tous ; **cibles nouvelles : SNN 0,061 → SNNₛ 0,133 (×2,2)**, ama RF 0,31 w XGB 0,42 a7sen. Hedha bidhabt el message mta3 [A1] : el sens mta3 el klam (word embedding) y3awen 3al cryptos jdod, khater el vecteur mawjoud 7atta ken el crypto ma tpompatch 9bal.
 - Na7ina l'identité (« SNN sans identité ») → 0,476 : b'637 événements d'entraînement, l'embedding d'identité y'sur-apprend.
-- **[A1] a3la menna** 3al réseaux (SNNₛ 0,623) : houma 3andhom features de prix calculées 3al dataset mte3hom w meilleure époque choisie **3al test** (optimiste). **Reproduction TF1** (`lancer_tf1.bat`, code original [A1]) : ⏳ 9a3da tetlanssa (16 min/époque 3al CPU → ~8 h l'SNNₛ) ; ki tkammel, `08b_snn_tf1.csv` yodhher wa7dou fel tableau.
+- **[A1] a3la menna** 3al réseaux (SNNₛ 0,623) : houma 3andhom features de prix calculées 3al dataset mte3hom w meilleure époque choisie **3al test** (optimiste). **Reproduction TF1** (code original [A1], 5 graines, époque 30 fixée 9bal) : SNNₛ HR@10 = **0,585 ± 0,022** (0,589 b'meilleure époque 3al test) → a9al mel 0,623 publié (ken a7sen graine 0,621 t9arrbou) ; SNN 0,333 ± 0,040 (0,410 b'meilleure époque : el biais mta3 choix el époque wadh7a) ; DNN 0,498 ± 0,030. SNNₛ TF1 > SNNₛ PyTorch (0,478) ; m3a RF (0,595 ± 0,017) ta9riban kifkif (écart < 1 écart-type), w < LightGBM (0,619). Résultats fi `08b_snn_tf1.csv` (par graine : `08b_snn_tf1_par_graine.csv`).
 - Conclusion honnête : **les arbres + famille B ≥ les réseaux** 3la hedha el volume de données.
 
 ## 09 — Bonus prévision BTC (II.D) ✅ données réelles (avec Chronos)
@@ -142,12 +145,12 @@ Notebook fih texte barka, yjaweb 3al 4 questions :
 
 ## 10 — Démo rejouée (validation semaine 7) ✅ données réelles
 - Événement mel test : sa3a b'sa3a mel τ − 72 h → τ − 1 h : CUSUM w alarmes 🔴 ; à τ − 1 h : top 10 mta3 el classement ; à τ : révélation.
-- Par défaut (`EVENT_INDEX = None`) yekhtar **awel événement mel test win el cible fel top 10 W famma alarme CUSUM 9bal τ − 1 h** (el zouz yekhdmou m3a ba3dhom). El cible fel top 10 fi **57 %** mel événements. **9oulha b'sraha lel jury** : exemple illustratif mokhtar. Bech twarri événement 3achwa2i : `EVENT_INDEX = 0, 1, 2…`.
-- Exemple actuel : événement 762, canal C090, Binance, 22/05/2021 17:00 UTC → **alarme CUSUM 4 h 9bal τ**, w el cible **EVX** classée **2ᵉ/260** à τ − 1 h.
+- Règle **fixée à l'avance** (`EVENT_INDEX = 0`) : **awel pump mel test** (ordre chronologique) elli 3andou data kafya — ma testa3melch ni alarme ni rang. Seuils CUSUM gelés (notebook 06), classement b'RF (meilleur 3al validation).
+- Exemple actuel : événement 755, canal C086, Binance, 11/05/2021 16:09 UTC → **ma famma 7atta alarme CUSUM** 9bal τ − 1 h, ama el cible **QLC** classée **1ʳᵉ/260** à τ − 1 h. Fel test kamel : top 10 = 58 %, alarme CUSUM = 24 %.
 - El message lel jury : **CUSUM y9ollek "famma 7aja"**, **el classement y9ollek "anéhi crypto"** → ki ytla9aw (alarme + top 10) el alerte tkoun a9wa w fausses alarmes a9al.
 
 ## Tests automatiques (`tests/`) ✅
-- `python -m pytest -q tests` (wala double-clic 3la `lancer_tests_et_demo.bat`) : **17 tests**, kol wa7ed y'gardi 9a3da mel protocole.
+- `python -m pytest -q tests` (wala double-clic 3la `lancer_tests_et_demo.bat`) : **23 tests**, kol wa7ed y'gardi 9a3da mel protocole.
 - **Test de fuite temporelle** : na7sbou les variables, ba3d **nbaddlou b'9wa kol chay ba3d τ − 1 h** (prix ×50, volume ×1000). Ken variable wa7da tetbaddel → el code ychouf el mosta9bel → test yfechel. W test 3aks : el bougie elli tsakker **bidhabt** à τ − 1 h lazem tetsta3mel.
 - Les autres : découpage chronologique 3al dates exactes, HR@k 3la exemple b'yeddina, ex-æquo départagés au hasard (sinon modèle "score constant" ya3ti HR@1 = 1), CUSUM, Diebold–Mariano, w refus de tout pickle mech numpy (sécurité).
 - **Bug l9inah b'les tests** : fonction utilitaire `price_features_one` (mech mesta3mla fel pipeline) kénet t9ass el temps ghalet m3a pandas 3 (microsecondes vs nanosecondes). El pipeline el 7a9i9i (`add_price_features`) kén s7i7 → **les résultats ma tbaddlouch**. Tsala7 w zedna test bech ma yarja3ch. 9oulha lel jury : hedha bidhabt 3lech na3mlou tests.
@@ -171,5 +174,5 @@ Notebook fih texte barka, yjaweb 3al 4 questions :
 ## Chnowa mazel (selon les rôles)
 - Rapport ≤ 25 pages (structure : intro, état de l'art = notebook 00, données = 01, méthodes = formules des notebooks, résultats, discussion/limites).
 - Dépôt Git : `git init`, commits **signés** par chaque membre, tag `v1.0` à la fin de la semaine 6.
-- Reproduction du SNN **TensorFlow 1** (E6) : kol chay wjed fi `reproduction_tf1/` (environnement Python 3.7, script `run_tf1.py`, README). Yelzem ylanceh E6 (sa3at 3al CPU). Ba3dha `extract_coin_mapping.py` → el notebook 08 yzid wa7dou el variante **SNN_S** b'`wv_embedding.pkl`.
+- Reproduction du SNN **TensorFlow 1** (E6) : kol chay wjed fi `reproduction_tf1/` (environnement Python 3.7, script `run_tf1.py`, README). `python run_all.py` ylanceh wa7dou (étape `tf1`, env conda `snn_tf1` ; 3 modèles × 5 graines, ~10 h la première fois, ba3d yaqra el cache). **5 graines** kima el reste, époque 30 ; ken t9os, 3awed nafs el commande w ykammel men win wa9ef. Ba3dha `extract_coin_mapping.py` → el notebook 08 yzid wa7dou el variante **SNN_S** b'`wv_embedding.pkl`.
 - Tlanci kol chay 3al 100 % des données (`python data/download_data.py --full` ba3d `python run_all.py --no-download`, wala double-clic 3la `lancer_tout.bat`) w t'vérifi les phrases 🧭.

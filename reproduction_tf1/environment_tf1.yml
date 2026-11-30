@@ -1,5 +1,5 @@
 # Environnement SÉPARÉ pour exécuter le SNN original de [A1] (TensorFlow 1, Python 3.7).
-# Ne pas mélanger avec le .venv du projet (Python 3.11 + PyTorch).
+# Ne pas mélanger avec le .venv du projet (Python 3.12 + PyTorch).
 #   conda env create -f reproduction_tf1/environment_tf1.yml
 #   conda activate snn_tf1
 name: snn_tf1

@@ -10,6 +10,7 @@ Attention : depuis 2025 les temps des fichiers spot sont en MICROsecondes (avant
 from __future__ import annotations
 
 import io
+import os
 import urllib.error
 import urllib.request
 import zipfile
@@ -21,6 +22,17 @@ import pandas as pd
 from . import config
 
 BASE = "https://data.binance.vision/data/spot/monthly/klines"
+# Échecs RÉSEAU (pas les 404 « crypto non listée ») : (symbole, intervalle, année, mois, erreur).
+# download_data.py et run_all.py s'en servent pour s'arrêter avec un code d'erreur au lieu de continuer
+# silencieusement avec des données incomplètes.
+NETWORK_FAILURES: list[tuple] = []
+
+
+def strict_mode() -> bool:
+    """PUMP_STRICT=1 (posé par run_all.py / make all) : toute donnée requise manquante est une erreur."""
+    return os.environ.get("PUMP_STRICT") == "1"
+
+
 COLS = ["open_time", "open", "high", "low", "close", "volume", "close_time",
         "quote_volume", "n_trades", "taker_buy_base", "taker_buy_quote", "ignore"]
 
@@ -44,7 +56,10 @@ def download_month(symbol: str, interval: str, year: int, month: int, timeout: i
     except urllib.error.HTTPError:          # 404 : la crypto n'était pas listée ce mois-là
         return False
     except (urllib.error.URLError, TimeoutError, OSError) as e:   # pas d'internet / site bloqué
-        print(f"[binance] échec {symbol} {year}-{month:02d} : {e}")
+        print(f"[binance] échec réseau {symbol} {interval} {year}-{month:02d} : {e}")
+        NETWORK_FAILURES.append((symbol, interval, year, month, str(e)))
+        if strict_mode():
+            raise RuntimeError(f"téléchargement Binance impossible ({symbol} {interval} {year}-{month:02d}) : {e}") from e
         return False
 
 
@@ -151,8 +166,11 @@ def add_price_features(df: pd.DataFrame, min_coverage: float = 0.8) -> pd.DataFr
     cov_pos = keys[df.label == 1].isin(available).mean()
     print(f"[famille B] couverture des chandeliers : candidats {cov_neg:.0%}, cibles {cov_pos:.0%}")
     if cov_neg < min_coverage:
-        print(f"[famille B] couverture < {min_coverage:.0%} : variables de prix NON ajoutées "
-              f"(lancer : python data/download_data.py --full)")
+        msg = (f"[famille B] couverture < {min_coverage:.0%} : variables de prix NON ajoutées "
+               f"(lancer : python data/download_data.py --full)")
+        if strict_mode():          # make all / run_all.py : les scores du rapport exigent la famille B
+            raise RuntimeError(msg)
+        print(msg)
         return df
     rows = {}
     for coin, g in df.groupby("coin"):

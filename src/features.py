@@ -103,11 +103,13 @@ def build_ranking_dataset(save: bool = True) -> pd.DataFrame:
     df = _add_within_event_features(df)
     df = _add_history_features(df, events)
     # variables Binance (famille B) si les chandeliers ont été téléchargés
+    from .binance import add_price_features, strict_mode
     try:
-        from .binance import add_price_features
         df = add_price_features(df)
     except FileNotFoundError:
-        pass
+        if strict_mode():          # make all : pas de classement « au rabais » sans la famille B
+            raise
+        print("[famille B] chandeliers horaires absents : variables de prix NON ajoutées")
     df = df.sort_values(["event_id", "label"], ascending=[True, False]).reset_index(drop=True)
     if save:
         df.to_parquet(config.DATA_PROCESSED / "ranking_dataset.parquet", index=False)

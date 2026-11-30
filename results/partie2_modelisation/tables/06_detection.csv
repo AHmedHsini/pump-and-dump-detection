@@ -1,6 +1,6 @@
-méthode,taux_detection,avance_mediane_h,fausses_alarmes_par_jour,n,fausses alarmes / mois,détection par hasard,gain réel (pts)
-CUSUM combiné,0.667,41.0,0.607,60,18.2,0.834,-16.7
-CUSUM combiné (h empirique),0.367,41.501,0.19,60,5.7,0.43,-6.3
-CUSUM rendement,0.333,23.304,0.086,60,2.6,0.225,10.8
-CUSUM volume,0.583,47.001,0.543,60,16.3,0.799,-21.6
-Isolation Forest,0.35,39.002,0.188,60,5.6,0.427,-7.7
+méthode,gain_reel_calibration_pts,taux_detection,avance_mediane_h,fausses_alarmes_par_mois,detection_par_hasard,gain_reel_pts,n_test,retenue_sur_calibration
+CUSUM combiné,-25.2,0.610 ± 0.000,40.0 ± 0.0,15.5 ± 0.0,0.782 ± 0.000,-17.3 ± 0.0,41,
+CUSUM combiné (h empirique),-10.1,0.317 ± 0.000,26.0 ± 0.0,5.5 ± 0.0,0.421 ± 0.000,-10.4 ± 0.0,41,
+CUSUM rendement,4.0,0.244 ± 0.000,23.0 ± 0.0,2.5 ± 0.0,0.219 ± 0.000,2.5 ± 0.0,41,oui
+CUSUM volume,-25.4,0.585 ± 0.000,42.5 ± 0.0,13.5 ± 0.0,0.735 ± 0.000,-15.0 ± 0.0,41,
+Isolation Forest,-13.6,0.268 ± 0.030,26.3 ± 1.7,5.1 ± 0.4,0.394 ± 0.026,-12.5 ± 1.8,41,

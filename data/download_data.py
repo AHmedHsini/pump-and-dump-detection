@@ -5,8 +5,13 @@
 
 Les données ne sont pas redistribuées avec le projet (le dépôt de [A1] n'a pas de licence) :
 chaque membre de l'équipe les télécharge avec ce script.
+
+Code de sortie : 0 si tout est disponible ; 1 si un fichier du dépôt [A1] ou un fichier Binance n'a pas pu être
+téléchargé pour une raison RÉSEAU (les 404 « crypto non listée ce mois-là » sont normaux). Relancer suffit :
+les fichiers déjà présents ne sont pas retéléchargés.
 """
 import argparse
+import os
 import sys
 import urllib.request
 from pathlib import Path
@@ -17,6 +22,7 @@ sys.path.insert(0, str(ROOT))
 import pandas as pd  # noqa: E402
 
 from src import config  # noqa: E402
+from src import binance  # noqa: E402
 from src.binance import download_many, months_between  # noqa: E402
 
 FILES = {
@@ -42,8 +48,12 @@ def download_repo_files():
         if out.exists():
             continue
         print(f"[repo] {src}")
-        with urllib.request.urlopen(base + src, timeout=60) as r:
-            out.write_bytes(r.read())
+        try:
+            with urllib.request.urlopen(base + src, timeout=60) as r:
+                data = r.read()
+        except Exception as e:
+            sys.exit(f"ERREUR : téléchargement impossible de {base + src} ({e}). Vérifier la connexion puis relancer.")
+        out.write_bytes(data)
 
 
 def binance_jobs(full: bool):
@@ -78,10 +88,15 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--full", action="store_true", help="télécharge aussi tous les candidats (long)")
     args = ap.parse_args()
+    os.environ.pop("PUMP_STRICT", None)   # ici on compte les échecs réseau nous-mêmes (sortie 1 à la fin)
     download_repo_files()
     jobs = binance_jobs(args.full)
     print(f"[binance] {len(jobs)} fichiers mensuels à vérifier/télécharger…")
     n = download_many(jobs)
-    if n == 0:
-        print("⚠️  Aucun fichier Binance : vérifier la connexion à https://data.binance.vision")
     print(f"[binance] {n}/{len(jobs)} disponibles (les autres n'existent pas chez Binance : crypto non listée ce mois-là)")
+    if binance.NETWORK_FAILURES or n == 0:
+        for f in binance.NETWORK_FAILURES[:10]:
+            print("   échec :", *f[:4], "-", f[4][:120])
+        sys.exit(f"ERREUR : {len(binance.NETWORK_FAILURES)} fichier(s) Binance non téléchargé(s) pour une raison réseau "
+                 "(https://data.binance.vision). Relancer la commande : seuls les fichiers manquants seront repris.")
+    print("[données] OK" + (" (mode --full : tous les candidats)" if args.full else ""))

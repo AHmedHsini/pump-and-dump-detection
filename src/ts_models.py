@@ -272,10 +272,24 @@ def volume_zscore(v: pd.Series, mu: float, sd: float) -> pd.Series:
     return (np.log1p(v) - mu) / sd
 
 
+def index_at_close(k: pd.DataFrame, interval: str = "1h") -> pd.DataFrame:
+    """Re-date des chandeliers Binance (indexés par l'heure d'OUVERTURE) à leur heure de CLÔTURE.
+
+    Le prix de clôture et le volume d'une bougie ouverte à t ne sont connus qu'à t + 1 h : c'est l'instant
+    où un signal calculé dessus (rendement, z^V, S_t, alarme) devient disponible. Les notebooks 06 et 10
+    datent ainsi chaque alarme ; detection_metrics compare ensuite ces instants à tau - 1 h.
+    """
+    out = k.copy()
+    out.index = out.index + pd.Timedelta(interval)
+    out.index.name = "disponible_a"
+    return out
+
+
 def detection_metrics(alarm_times: pd.DatetimeIndex, tau: pd.Timestamp, window_h: int = 72,
                       calm_start=None, calm_end=None, gap_hours: int = 1) -> dict:
     """Détection = au moins une alarme dans [tau - 72 h, tau - 1 h] (une alarme à tau même est trop tard).
 
+    alarm_times = instants où chaque alarme est DISPONIBLE (heure de clôture de la bougie, cf. index_at_close).
     Avance = tau - première alarme, en heures.
     """
     pre = alarm_times[(alarm_times >= tau - pd.Timedelta(hours=window_h)) &

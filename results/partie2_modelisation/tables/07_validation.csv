@@ -1,0 +1,7 @@
+,HR@10 validation,hyperparamètres
+LR,0.48,{'C': 0.01}
+RF,0.56,"{'max_depth': 4, 'min_samples_leaf': 100}"
+XGB,0.56,"{'max_depth': 2, 'n_estimators': 100, 'spw': 10}"
+LGBM,0.34,"{'num_leaves': 4, 'min_child_samples': 50}"
+XGB-undersample,0.53,"{'max_depth': 2, 'n_estimators': 100, 'spw': 10}"
+XGB-softmax,0.51,"{'max_depth': 3, 'n_estimators': 100, 'spw': 10}"

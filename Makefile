@@ -1,27 +1,35 @@
-# Sous Windows sans `make`, utiliser directement : python run_all.py
+# `make all` = `python run_all.py` : une seule implémentation de la chaîne (Windows sans make : python run_all.py).
+# Étapes : data (--full) -> tf1 (env. conda séparé snn_tf1) -> mapping (coin2id_a1.csv) -> notebooks -> figures.
 PY ?= python
 
-.PHONY: all data partie1 partie2 notebooks clean test
+.PHONY: all data tf1 mapping notebooks figures partie1 partie2 clean test
 
-all: data-full notebooks
+all:
+	$(PY) run_all.py
 
 data:
-	$(PY) data/download_data.py
+	$(PY) run_all.py --steps data
 
-data-full:
-	$(PY) data/download_data.py --full
+tf1:
+	$(PY) run_all.py --steps tf1
 
-partie1:
-	$(PY) run_all.py --no-download --partie 1
-
-partie2:
-	$(PY) run_all.py --no-download --partie 2
+mapping:
+	$(PY) run_all.py --steps mapping
 
 notebooks:
-	$(PY) run_all.py --no-download
+	$(PY) run_all.py --steps notebooks
+
+figures:
+	$(PY) run_all.py --steps figures
+
+partie1:
+	$(PY) run_all.py --partie 1
+
+partie2:
+	$(PY) run_all.py --partie 2
 
 clean:
 	rm -rf data/processed/* results/partie1_expertise results/partie2_modelisation
 
 test:
-	python -m pytest -q tests
+	$(PY) -m pytest -q tests

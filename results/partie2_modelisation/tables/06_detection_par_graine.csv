@@ -1,0 +1,51 @@
+période,méthode,graine,taux_detection,avance_mediane_h,fausses_alarmes_par_jour,n,fausses_alarmes_par_mois,detection_par_hasard,gain_reel_pts
+calibration,CUSUM combiné,0,0.5345,49.0014,0.5212,290,15.6355,0.786,-25.1528
+calibration,CUSUM combiné,1,0.5345,49.0014,0.5212,290,15.6355,0.786,-25.1528
+calibration,CUSUM combiné,2,0.5345,49.0014,0.5212,290,15.6355,0.786,-25.1528
+calibration,CUSUM combiné,3,0.5345,49.0014,0.5212,290,15.6355,0.786,-25.1528
+calibration,CUSUM combiné,4,0.5345,49.0014,0.5212,290,15.6355,0.786,-25.1528
+calibration,CUSUM combiné (h empirique),0,0.2517,44.0011,0.1473,290,4.4187,0.3532,-10.1487
+calibration,CUSUM combiné (h empirique),1,0.2517,44.0011,0.1473,290,4.4187,0.3532,-10.1487
+calibration,CUSUM combiné (h empirique),2,0.2517,44.0011,0.1473,290,4.4187,0.3532,-10.1487
+calibration,CUSUM combiné (h empirique),3,0.2517,44.0011,0.1473,290,4.4187,0.3532,-10.1487
+calibration,CUSUM combiné (h empirique),4,0.2517,44.0011,0.1473,290,4.4187,0.3532,-10.1487
+calibration,CUSUM rendement,0,0.2379,31.7539,0.0744,290,2.2315,0.1975,4.0407
+calibration,CUSUM rendement,1,0.2379,31.7539,0.0744,290,2.2315,0.1975,4.0407
+calibration,CUSUM rendement,2,0.2379,31.7539,0.0744,290,2.2315,0.1975,4.0407
+calibration,CUSUM rendement,3,0.2379,31.7539,0.0744,290,2.2315,0.1975,4.0407
+calibration,CUSUM rendement,4,0.2379,31.7539,0.0744,290,2.2315,0.1975,4.0407
+calibration,CUSUM volume,0,0.4931,47.0025,0.4645,290,13.936,0.747,-25.3865
+calibration,CUSUM volume,1,0.4931,47.0025,0.4645,290,13.936,0.747,-25.3865
+calibration,CUSUM volume,2,0.4931,47.0025,0.4645,290,13.936,0.747,-25.3865
+calibration,CUSUM volume,3,0.4931,47.0025,0.4645,290,13.936,0.747,-25.3865
+calibration,CUSUM volume,4,0.4931,47.0025,0.4645,290,13.936,0.747,-25.3865
+calibration,Isolation Forest,0,0.2517,46.0008,0.1704,290,5.1133,0.396,-14.4304
+calibration,Isolation Forest,1,0.2586,41.0022,0.1665,290,4.9951,0.3889,-13.0325
+calibration,Isolation Forest,2,0.2448,46.0008,0.1635,290,4.9064,0.3836,-13.8752
+calibration,Isolation Forest,3,0.2414,40.5029,0.1645,290,4.936,0.3854,-14.3994
+calibration,Isolation Forest,4,0.2655,46.0008,0.1665,290,4.9951,0.3889,-12.3429
+test,CUSUM combiné,0,0.6098,40.0006,0.5157,41,15.4704,0.7825,-17.2743
+test,CUSUM combiné,1,0.6098,40.0006,0.5157,41,15.4704,0.7825,-17.2743
+test,CUSUM combiné,2,0.6098,40.0006,0.5157,41,15.4704,0.7825,-17.2743
+test,CUSUM combiné,3,0.6098,40.0006,0.5157,41,15.4704,0.7825,-17.2743
+test,CUSUM combiné,4,0.6098,40.0006,0.5157,41,15.4704,0.7825,-17.2743
+test,CUSUM combiné (h empirique),0,0.3171,26.0025,0.1847,41,5.5401,0.4209,-10.3846
+test,CUSUM combiné (h empirique),1,0.3171,26.0025,0.1847,41,5.5401,0.4209,-10.3846
+test,CUSUM combiné (h empirique),2,0.3171,26.0025,0.1847,41,5.5401,0.4209,-10.3846
+test,CUSUM combiné (h empirique),3,0.3171,26.0025,0.1847,41,5.5401,0.4209,-10.3846
+test,CUSUM combiné (h empirique),4,0.3171,26.0025,0.1847,41,5.5401,0.4209,-10.3846
+test,CUSUM rendement,0,0.2439,23.0006,0.0836,41,2.5087,0.2192,2.4741
+test,CUSUM rendement,1,0.2439,23.0006,0.0836,41,2.5087,0.2192,2.4741
+test,CUSUM rendement,2,0.2439,23.0006,0.0836,41,2.5087,0.2192,2.4741
+test,CUSUM rendement,3,0.2439,23.0006,0.0836,41,2.5087,0.2192,2.4741
+test,CUSUM rendement,4,0.2439,23.0006,0.0836,41,2.5087,0.2192,2.4741
+test,CUSUM volume,0,0.5854,42.5004,0.4495,41,13.4843,0.7354,-15.0079
+test,CUSUM volume,1,0.5854,42.5004,0.4495,41,13.4843,0.7354,-15.0079
+test,CUSUM volume,2,0.5854,42.5004,0.4495,41,13.4843,0.7354,-15.0079
+test,CUSUM volume,3,0.5854,42.5004,0.4495,41,13.4843,0.7354,-15.0079
+test,CUSUM volume,4,0.5854,42.5004,0.4495,41,13.4843,0.7354,-15.0079
+test,Isolation Forest,0,0.2927,28.401,0.1777,41,5.331,0.4089,-11.6174
+test,Isolation Forest,1,0.2195,26.7994,0.1463,41,4.3902,0.3514,-13.188
+test,Isolation Forest,2,0.2683,26.7994,0.1847,41,5.5401,0.4209,-15.2626
+test,Isolation Forest,3,0.2683,24.0006,0.1672,41,5.0174,0.3903,-12.1998
+test,Isolation Forest,4,0.2927,25.401,0.1707,41,5.122,0.3965,-10.3861

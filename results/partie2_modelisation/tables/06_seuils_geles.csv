@@ -1,0 +1,10 @@
+,valeur
+methode_retenue,CUSUM rendement
+h_eta_graine0,6.0
+h_vol_graine0,5.0
+nu_median_calibration,3.2114748818273906
+k,0.5
+ARL0_cible_h,720
+n_calibration,290
+n_test,41
+fin_calibration,2021-05-10
