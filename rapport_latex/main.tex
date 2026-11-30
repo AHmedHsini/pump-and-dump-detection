@@ -196,10 +196,10 @@ L'homogénéité est significative et robuste au seuil. Elle est réelle mais mo
 
 \subsection{Réseau de coordination (I.5, méthode de [A2])}\label{sec:i5}
 \begin{enumerate}
-  \item \textbf{Traits} $j=(c,\lfloor\tau/\Delta\rfloor)$ : un coin dans une tranche de durée $\Delta$.
+  \item \textbf{Traits} $j=(c,\lfloor\tau/\Delta\rfloor)$ : avoir pompé la crypto $c$ dans la tranche de durée $\Delta$ numéro $\lfloor\tau/\Delta\rfloor$.
   \item \textbf{Biparti TF-IDF} : $A_{uj}=\mathrm{tf}_{uj}\log(|\mathcal U|/\mathrm{df}_j)$ ; un trait partagé par tous les canaux ne dit rien ($\mathrm{idf}=0$), un trait rare pèse lourd.
   \item \textbf{Projection} : $W_{uv}=\cos(A_{u\cdot},A_{v\cdot})$.
-  \item \textbf{Filtrage} au quantile 99,5\,\% des poids ; \textbf{communautés} par Louvain [6], qui maximise la modularité $Q=\frac1{2m}\sum_{uv}\bigl(W_{uv}-\frac{k_uk_v}{2m}\bigr)\mathbf 1\{g_u=g_v\}$.
+  \item \textbf{Filtrage} : on garde $W_{uv}$ au-dessus du quantile 99,5\,\% des poids strictement positifs ; \textbf{communautés} par Louvain [6], qui maximise la modularité $Q=\frac1{2m}\sum_{uv}\bigl(W_{uv}-\frac{k_uk_v}{2m}\bigr)\mathbf 1\{g_u=g_v\}$.
   \item \textbf{Modèle nul} : 1\,000 permutations des dates, $p$-valeurs Monte-Carlo.
 \end{enumerate}
 Pour $\Delta=1$\,h : matrice 108 canaux $\times$ 726 traits ; 8,5\,\% des paires de canaux partagent au moins un trait. Au quantile 99,5\,\% ($W>0{,}906$) il reste 3 arêtes, 6 canaux, 3 communautés ($Q=0{,}67$), contre 0 arête en moyenne sous le modèle nul ($p=0{,}001$) : la coordination est réelle. La corrélation entre $W_{uv}$ et le nombre de pumps relayés ensemble vaut 0,61.
@@ -240,7 +240,7 @@ Sur 10 cibles en période calme, on teste la stationnarité par ADF ($H_0$ : rac
 
 \paragraph{CUSUM} (Page 1954). Sur les résidus standardisés $\hat\eta_t$ et sur $z^V_t$ :
 \begin{equation}
-  S_0=0,\qquad S_t=\max(0,\ S_{t-1}+u_t-k),\qquad \text{alarme si } S_t>h .
+  S_0=0,\qquad S_t=\max(0,\ S_{t-1}+u_t-k),\qquad \text{alarme si } S_t>h \ (\text{puis } S_t\leftarrow 0).
 \end{equation}
 Le CUSUM accumule de petits écarts répétés dans le même sens --- la signature d'achats d'initiés. Le seuil $h$ est calibré par simulation (innovations Student) pour un délai moyen avant fausse alarme $\mathrm{ARL}_0=720$\,h, soit une fausse alarme par mois et par série.
 
