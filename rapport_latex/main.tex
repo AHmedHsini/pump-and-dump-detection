@@ -432,7 +432,7 @@ Pour SNN$_S$ et DNN, choisir l'époque sur le test ne change presque rien (0,585
   \item \textbf{Chronos} (Amazon) : modèle de fondation pour séries temporelles, utilisé sans apprentissage (\emph{zero-shot}).
 \end{itemize}
 Évaluation en validation glissante, MAE en dollars, et test de Diebold--Mariano sur la différence de pertes $d_t=|e_{1,t}|-|e_{2,t}|$ :
-$\mathrm{DM}=\bar d/\sqrt{\widehat{\mathrm{Var}}(\bar d)}$, avec correction de Harvey--Leybourne--Newbold.
+$\mathrm{DM}=\bar d/\sqrt{\widehat{\mathrm{Var}}(\bar d)}$, avec correction de petit échantillon de Harvey--Leybourne--Newbold (1997).
 
 \begin{table}[H]\centering\small
 \caption{Prévision du prix du BTC à 48\,h (juin--septembre 2021).}
@@ -484,7 +484,7 @@ Le notebook \texttt{10\_demo\_evenement\_rejoue} rejoue un événement du test d
 
 \paragraph{Coût des faux positifs.} Le CUSUM rendement émet 2,5 fausses alarmes par mois et par coin sur le test : sur $\approx190$ coins surveillés, c'est environ 475 alarmes par mois pour une dizaine de vrais pumps. Une alarme seule ne peut donc pas déclencher une déclaration d'ordre suspect (MiCA, art.~92) : elle doit être croisée avec le classement à $\tau-1$\,h (top 10 sur $\approx190$) puis vérifiée par un humain. Une fausse accusation pénalise un projet légitime et peut provoquer des ventes injustifiées ; publier une liste de \og cibles probables\fg{} pourrait même déclencher l'achat que l'on veut empêcher.
 
-\paragraph{Éthique.} Le projet vise la détection et la protection des investisseurs ; toute utilisation des modèles pour participer à un P\&D est interdite. Les canaux sont anonymisés, les données de [A1] (sans licence) ne sont pas redistribuées, et aucun résultat du mode démonstration (données simulées) n'apparaît dans ce rapport.
+\paragraph{Éthique.} Le projet s'inscrit exclusivement dans une démarche de détection et de protection des investisseurs (MiCA, art.~91--92) ; toute utilisation des modèles ou des scores pour participer à un P\&D est proscrite. Les identités des canaux Telegram sont anonymisées (\texttt{C001}\ldots\texttt{C108}), les données de [A1] (publiées sans licence) ne sont pas redistribuées, et aucune sortie du mode démonstration (données simulées) n'est mêlée aux résultats empiriques. Enfin, conformément au principe de prudence, les alertes automatiques ne doivent jamais être publiées ni déclencher de sanction sans vérification humaine préalable.
 
 % =====================================================================
 \section{Conclusion}
@@ -492,13 +492,13 @@ Le notebook \texttt{10\_demo\_evenement\_rejoue} rejoue un événement du test d
 Avec un protocole strict (découpage chronologique, aucune variable après $\tau-1$\,h, 5 graines, tests de significativité et tests automatiques de non-fuite), nous avons reproduit et étendu [A1] et [A2]. Le résultat le plus solide : \textbf{un modèle à base d'arbres, alimenté par le profil du coin et le prix des jours précédents, place la cible dans le top 10 sur 190 candidats dans environ 60\,\% des cas} (forêt aléatoire retenue sur la validation : 59,5\,\% ; meilleur score observé sur le test, LightGBM : 61,9\,\%, sans différence significative détectée avec XGBoost dans une comparaison exploratoire), au-dessus des réseaux de neurones sur ce volume de données. Côté séries temporelles, le CUSUM sur résidus GARCH est le seul détecteur qui bat le hasard sur la calibration, mais son gain sur le test (+2,5 points, 41 pumps) n'est pas significatif ; et aucun modèle --- Chronos compris --- ne bat la marche aléatoire pour le BTC à 48\,h.
 
 % =====================================================================
-\begin{thebibliography}{9}\small
-\bibitem{a1} [A1] S.~Hu, Z.~Zhang, S.~Lu, B.~He, Z.~Li. Sequence-based target coin prediction for cryptocurrency pump-and-dump. \emph{Proc.\ ACM Manag.\ Data}, 1(1), art.~6, 2023. arXiv:2204.12929.
-\bibitem{a2} [A2] D.~Pacheco, P.-M.~Hui, C.~Torres-Lugo, B.~T.~Truong, A.~Flammini, F.~Menczer. Uncovering coordinated networks on social media: methods and case studies. \emph{ICWSM}, 15:455--466, 2021.
-\bibitem{repo} [3] S.~Hu et al. \emph{Pump-and-Dump-Detection-on-Cryptocurrency}, dépôt GitHub.
-\bibitem{xu} [4] J.~Xu, B.~Livshits. The anatomy of a cryptocurrency pump-and-dump scheme. \emph{USENIX Security}, 2019.
-\bibitem{boll} [5] T.~Bollerslev. Generalized autoregressive conditional heteroskedasticity. \emph{J.\ Econometrics}, 31(3):307--327, 1986.
-\bibitem{blondel} [6] V.~D.~Blondel et al. Fast unfolding of communities in large networks. \emph{J.\ Stat.\ Mech.}, P10008, 2008.
+\begin{thebibliography}{99}\small
+\bibitem{a1} \textbf{[A1]} S.~Hu, Z.~Zhang, S.~Lu, B.~He, Z.~Li. Sequence-based target coin prediction for cryptocurrency pump-and-dump. \emph{Proc.\ ACM Manag.\ Data}, 1(1), art.~6, 2023. arXiv:2204.12929.
+\bibitem{a2} \textbf{[A2]} D.~Pacheco, P.-M.~Hui, C.~Torres-Lugo, B.~T.~Truong, A.~Flammini, F.~Menczer. Uncovering coordinated networks on social media: methods and case studies. \emph{ICWSM}, 15:455--466, 2021.
+\bibitem{repo} S.~Hu et al. \emph{Pump-and-Dump-Detection-on-Cryptocurrency}, dépôt GitHub.
+\bibitem{xu} J.~Xu, B.~Livshits. The anatomy of a cryptocurrency pump-and-dump scheme. \emph{USENIX Security}, 2019.
+\bibitem{boll} T.~Bollerslev. Generalized autoregressive conditional heteroskedasticity. \emph{J.\ Econometrics}, 31(3):307--327, 1986.
+\bibitem{blondel} V.~D.~Blondel et al. Fast unfolding of communities in large networks. \emph{J.\ Stat.\ Mech.}, P10008, 2008.
 \bibitem{page} E.~S.~Page. Continuous inspection schemes. \emph{Biometrika}, 41:100--115, 1954.
 \bibitem{liu} F.~T.~Liu, K.~M.~Ting, Z.-H.~Zhou. Isolation forest. \emph{ICDM}, 2008.
 \bibitem{lgbm} G.~Ke et al. LightGBM: a highly efficient gradient boosting decision tree. \emph{NeurIPS}, 2017.
@@ -509,6 +509,7 @@ Avec un protocole strict (découpage chronologique, aucune variable après $\tau
 \bibitem{dm} F.~X.~Diebold, R.~S.~Mariano. Comparing predictive accuracy. \emph{J.\ Bus.\ Econ.\ Stat.}, 13(3):253--263, 1995.
 \bibitem{mackinlay} A.~C.~MacKinlay. Event studies in economics and finance. \emph{J.\ Econ.\ Lit.}, 35(1):13--39, 1997.
 \bibitem{reg} Règlement (UE) 596/2014 (MAR) ; règlement (UE) 2023/1114 (MiCA), art.~91--92.
+\bibitem{hln} D.~Harvey, S.~Leybourne, P.~Newbold. Testing the equality of prediction mean squared errors. \emph{Int.\ J.\ Forecast.}, 13(2):281--291, 1997.
 \end{thebibliography}
 
 % =====================================================================
