@@ -12,6 +12,7 @@ hyperparamètres choisis sur la validation, test utilisé une seule fois, 5 grai
 | `08_deep_learning_snn` | II.C | DNN, LSTM, GRU, TCN, SNN (PyTorch), ablations, cold start, SNN_S | E6 |
 | `../../reproduction_tf1/` | II.C.2 | SNN original de [A1] en TensorFlow 1 (environnement séparé) | E6 |
 | `09_bonus_prevision_btc` | II.D | ARIMA, SARIMA, ARIMAX + VADER, LSTM, Chronos, Diebold–Mariano | E2 |
+| `verif_complementaires.py` | II.B | référence « plus petite capitalisation d'abord », bootstrap groupé par pump, aucun pump à cheval sur deux découpages (sans réentraînement ; lancer après 07) | E5 |
 | `10_demo_evenement_rejoue` | validation (sem. 7) | un pump rejoué heure par heure : alarmes + classement à τ − 1 h | toute l'équipe |
 
 Résultats (à la racine du projet) : `results/partie2_modelisation/figures` et `.../tables`.

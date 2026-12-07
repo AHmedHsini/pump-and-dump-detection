@@ -1,0 +1,32 @@
+verification,valeur
+pumps a cheval sur 2 decoupages (journal Binance/BTC),0
+journal Binance/BTC - train : evenements / pumps distincts,655 / 313
+journal Binance/BTC - valid : evenements / pumps distincts,100 / 50
+journal Binance/BTC - test : evenements / pumps distincts,226 / 78
+pumps a cheval sur 2 decoupages (jeu de classement),0
+jeu de classement - train : evenements / pumps distincts,637 / 307
+jeu de classement - valid : evenements / pumps distincts,100 / 50
+jeu de classement - test : evenements / pumps distincts,217 / 69
+HR@1 plus petite capitalisation d'abord,0.0
+HR@1 hasard,0.004
+HR@3 plus petite capitalisation d'abord,0.018
+HR@3 hasard,0.011
+HR@5 plus petite capitalisation d'abord,0.018
+HR@5 hasard,0.018
+HR@10 plus petite capitalisation d'abord,0.18
+HR@10 hasard,0.036
+HR@20 plus petite capitalisation d'abord,0.484
+HR@20 hasard,0.071
+HR@30 plus petite capitalisation d'abord,0.631
+HR@30 hasard,0.107
+part des cibles de test sans capitalisation connue,0.184
+HR@10 RF (scores moyennes sur 5 graines),0.581
+HR@10 XGB (scores moyennes sur 5 graines),0.604
+HR@10 LGBM (scores moyennes sur 5 graines),0.636
+evenements de test / pumps distincts,217 / 69
+bootstrap LGBM - XGB (par evenement),"diff +0.032, IC95 [-0.009 ; +0.074], p = 0.157"
+bootstrap LGBM - XGB (groupe par pump),"diff +0.032, IC95 [-0.064 ; +0.128], p = 0.515"
+bootstrap RF - cap (par evenement),"diff +0.401, IC95 [+0.323 ; +0.479], p = 0.000"
+bootstrap RF - cap (groupe par pump),"diff +0.401, IC95 [+0.224 ; +0.565], p = 0.000"
+bootstrap LGBM - cap (par evenement),"diff +0.456, IC95 [+0.373 ; +0.539], p = 0.000"
+bootstrap LGBM - cap (groupe par pump),"diff +0.456, IC95 [+0.274 ; +0.623], p = 0.000"
