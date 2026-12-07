@@ -50,6 +50,19 @@ Notebook fih texte barka, yjaweb 3al 4 questions :
 
 **KS en une phrase** : nqarnou zouz fonctions de répartition ; D = akbar écart vertical binhom ; p sghira → les cibles mech random.
 
+### 📦 Pipeline de données w jeu de classement II.B.1 (E1 : Anas Arifa)
+- **Téléchargement (`data/download_data.py`)** :
+  - Yjib les 7 fichiers utiles mel dépôt [A1] (`PD_logs_cleaned.txt`, métriques CoinGecko, embedding word2vec).
+  - Mode `--full` : ykamel les chandeliers Binance 1h w 1m mta3 BTC w les candidats lkol bech nebniw el famille B (prix/volume avant $\tau - 1$ h).
+  - Vérification automatique : tout échec réseau est tracé, bloquant en mode strict (`PUMP_STRICT=1`).
+- **Construction des candidats (`src/data_loading.py:build_candidates`)** :
+  - Pour chaque événement Binance/BTC à l'instant $\tau$, on prend les statistiques CoinGecko à $\tau - 3$ jours.
+  - La vraie cible reçoit `label = 1` ; toutes les autres cryptos cotées ce jour-là reçoivent `label = 0` (~191 candidats par événement, 0,52 % de positifs).
+  - Aucun doublon, aucune fuite temporelle : la cible n'est jamais présente deux fois.
+- **Orchestration (`run_all.py` / `make all`)** :
+  - Enchaîne de manière déterministe les 5 étapes : `data` → `tf1` → `mapping` → `notebooks` (00 à 10) → `figures`.
+  - Contrôlé par les tests unitaires dans `tests/` (`test_data_pipeline.py`, `test_chaine.py`, `test_fuite_temporelle.py`).
+
 ## 02 — Étude d'événement (I.3) ✅ données réelles (~70 %)
 - **Modèle de marché** $r_c = \alpha + \beta r_m + \varepsilon$ (Sharpe 1963, MacKinlay 1997) : nna7iw el partie elli jaya mel marché (BTC).
 - **AR** = rendement − partie normale ; **CAR** = somme des AR 3la x heures 9bal τ − 1 h.
