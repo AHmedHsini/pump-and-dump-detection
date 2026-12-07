@@ -50,15 +50,15 @@ Notebook fih texte barka, yjaweb 3al 4 questions :
 
 **KS en une phrase** : nqarnou zouz fonctions de répartition ; D = akbar écart vertical binhom ; p sghira → les cibles mech random.
 
-## 02 — Étude d'événement (I.3) ✅ données réelles (~70 %)
+## 02 — Étude d'événement (I.3) ✅ données réelles
 - **Modèle de marché** $r_c = \alpha + \beta r_m + \varepsilon$ (Sharpe 1963, MacKinlay 1997) : nna7iw el partie elli jaya mel marché (BTC).
 - **AR** = rendement − partie normale ; **CAR** = somme des AR 3la x heures 9bal τ − 1 h.
 - **Student** (moyenne) + **Wilcoxon** (rangs, robuste lel valeurs extrêmes) : ken zouz y'rejetiw → résultat solide.
 - Nqarnou m3a **9,5 %** mta3 [A1] pour x = 60 h.
 - **z de volume** + **anatomie de 20 pumps à la minute** : gain max, temps jusqu'au pic, demi-vie du dump.
-- **Résultats** (300 pumps) : β médian 0,98, R² médian 0,21 (les altcoins y'suiviw el BTC chwaya barka). **CAR(τ−60 h, τ−1 h) = +5,3 % en moyenne** (médiane +3,5 %), Student p ≈ 10⁻¹⁰ w Wilcoxon p ≈ 10⁻¹³ → **pré-pump significatif**. Rendement brut 60 h = 4,9 % vs 9,5 % fel [A1].
-- El graphe CAAR : el courbe tetla3 chwaya b'chwaya, w **tsara3 fel ~10 sa3at e5rin** 9bal τ (CAR(6 h) = 2,5 %, ya3ni ness el effet fel 6 sa3at e5rin).
-- Volume : 9bal τ − 1 h ta9riban normal (z ≈ 0,1), ya3ni el pré-pump yetchef akther fel **prix** men el volume horaire.
+- **Résultats** (411 pumps) : β médian 0,96, R² médian 0,20 (les altcoins y'suiviw el BTC chwaya barka). **CAR(τ−60 h, τ−1 h) = +4,99 % en moyenne** (médiane +3,13 %), Student p = 7,6·10⁻¹³ w Wilcoxon p = 8,3·10⁻¹⁵ → **pré-pump significatif** (vs 9,5 % fel [A1], qui inclut la dernière heure et prend le rendement brut).
+- El graphe CAAR : el courbe tetla3 chwaya b'chwaya, w **tsara3 fel ~10 sa3at e5rin** 9bal τ (CAR(6 h) = 2,45 %, ya3ni ness el effet fel 6 sa3at e5rin).
+- Volume : 9bal τ − 1 h ta9riban normal, ya3ni el pré-pump yetchef akther fel **prix** men el volume horaire.
 
 ## 03 — Homogénéité intra-canal (I.4) ✅ données réelles
 - Cosinus bin les profils standardisés mta3 les cibles ; $\bar S$ = moyenne par canal.
@@ -75,13 +75,13 @@ Notebook fih texte barka, yjaweb 3al 4 questions :
 
 # PARTIE II — Modélisation (`notebooks/partie2_modelisation/`)
 
-## 05 — ARMA–GARCH (II.A.1) ✅ données réelles (~70 %)
+## 05 — ARMA–GARCH (II.A.1) ✅ données réelles
 - **ADF** (H0 = non stationnaire) w **KPSS** (H0 = stationnaire) : hypothèses opposées, nesta3mlouhom zouz bech nconfirmiw.
 - **Ljung–Box** 3la $r_t$ (autocorrélation → ARMA) w 3la $r_t^2$ (effet ARCH → GARCH).
 - **ARMA(p,q)** choisi b'**AIC** ; **GARCH(1,1)** (Bollerslev 1986) b'innovations **Student** (queues épaisses).
 - α = réaction lel choc, β = mémoire, α+β = persistance, demi-vie = log 0,5 / log(α+β), ν sghir = valeurs extrêmes barcha.
 - Diagnostic : Ljung–Box 3al résidus + **QQ-plot** (Student vs normale).
-- **Résultats** (10 cibles) : ADF rejette la racine unitaire 10/10 ; KPSS **rejette** la stationnarité pour **PPT** (p = 0,017) → ADF w KPSS ma yetfe9ouch 3la PPT : stationnaire **9/10** bark, PPT b'réserve. Effet ARCH **8/10**, **ν médian ≈ 3** (queues très épaisses), α+β médian 0,98. **4/10 → α+β ≈ 1 (IGARCH)** : volatilité "intégrée", à citer comme limite. Ba3d el modèle, Ljung–Box ma y'l9ach effet ARCH fel 8/10.
+- **Résultats** (10 cibles) : ADF rejette la racine unitaire 10/10 ; KPSS **rejette** la stationnarité pour **PPT** (p = 0,017) → ADF w KPSS ma yetfe9ouch 3la PPT : stationnaire **9/10** bark, PPT b'réserve. Effet ARCH **8/10**, **ν médian = 3,0** (queues très épaisses), α+β médian **0,99**. **5/10 → α+β ≈ 1 (IGARCH)** : volatilité "intégrée", à citer comme limite. Ba3d el modèle, Ljung–Box ma y'l9ach effet ARCH fel **7/10**.
 
 ## 06 — CUSUM + Isolation Forest (II.A.2-3) ✅ données réelles (~70 %)
 - **Horodatage** : bougie Binance mdétée b'heure d'ouverture t, ama close/volume ma ya3rafhomch 7ad ella à **t + 1 h** → signaux w alarmes mdétyin à la **clôture**. El bougie elli t7el à τ − 1 h tetsakker à τ → ma t'7sebch détection.
