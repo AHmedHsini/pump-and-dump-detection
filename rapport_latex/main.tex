@@ -171,7 +171,7 @@ Chaque cible est décrite par le vecteur standardisé $x_c$ (log capitalisation,
   \bar S=\frac1H\sum_h S_{\text{intra}}(h),\qquad
   \hat p=\frac{1+\#\{\bar S^{(b)}\ge\bar S\}}{B+1}.
 \end{equation}
-Le test de permutation (Fisher 1935) mélange les étiquettes de canal $B=10\,000$ fois en conservant les tailles $n_h$.
+Le test de permutation (Fisher 1935), unilatéral, mélange les étiquettes de canal $B=10\,000$ fois en conservant les tailles $n_h$. Le \og$+1$\fg{} compte la valeur observée parmi les permutations : $\hat p$ ne vaut jamais 0 et son plancher est $1/(B+1)\approx0{,}0001$, ce qui signifie qu'aucune permutation n'a atteint $\bar S$.
 
 \begin{table}[H]\centering\small
 \caption{Test de permutation de l'homogénéité intra-canal ($B=10\,000$).}
@@ -185,7 +185,7 @@ $\ge 10$ cibles & 25 & 0,076 & 0,024 & 0,0001\\
 \bottomrule
 \end{tabular}
 \end{table}
-L'homogénéité est significative et robuste au seuil. Elle est réelle mais modérée en niveau (cosinus $\approx0{,}08$) : elle aide à classer, sans suffire à désigner la cible. Les profils moyens par canal (figure~\ref{fig:i4}) illustrent l'hétérogénéité inter-canaux.
+L'homogénéité est significative au seuil de 5\,\% pour les trois seuils ($\bar S$ observé vaut 3 à 4 fois sa valeur sous $H_0$), et la preuve est nettement plus forte dès que les canaux ont au moins 5 cibles ($\hat p\le0{,}0002$). Elle est réelle mais modérée en niveau (cosinus $\approx0{,}08$) : elle aide à classer, sans suffire à désigner la cible. Les profils moyens par canal (figure~\ref{fig:i4}) illustrent l'hétérogénéité inter-canaux.
 
 \begin{figure}[H]\centering
   \fig{03_permutation}\\[2pt]
@@ -319,11 +319,11 @@ XGBoost (softmax par événement) & 0,51 & 0,187 & 0,392 & 0,540\,$\pm$\,0,058 &
 
 \paragraph{Significativité (comparaison exploratoire).} Pour ce test, le score de chaque modèle est moyenné sur ses 5 graines (petit ensemble) ; les $\HR{10}$ de ces scores moyens diffèrent un peu de ceux du tableau : LightGBM 0,636, XGBoost 0,604, RF 0,581. Le notebook compare automatiquement les deux premiers selon ce critère, soit LightGBM et XGBoost. Cette paire est donc \textbf{choisie sur le test} : la comparaison est exploratoire, non une hypothèse fixée à l'avance. Test de McNemar exact, événement par événement sur le succès $\HR{10}$ : LightGBM seul réussit 14 fois, XGBoost seul 7 fois, $p=0{,}189$ ; bootstrap apparié : écart $+0{,}032$, IC à 95\,\% $[-0{,}009;\,+0{,}074]$. Le test \textbf{ne détecte pas de différence statistiquement significative} entre ces deux modèles. Ce n'est pas une preuve d'équivalence : conclure que les deux modèles se valent demanderait une analyse séparée (test d'équivalence, p.\,ex. TOST, avec une marge fixée à l'avance) ; l'intervalle du bootstrap, qui va jusqu'à $+0{,}074$, n'exclut d'ailleurs pas un écart de plus de 7 points.
 
-\paragraph{Interprétation SHAP.} La valeur de Shapley d'une variable est sa contribution marginale moyenne sur toutes les coalitions de variables, et la somme des contributions égale la prédiction (Lundberg et Lee 2017) :
+\paragraph{Interprétation SHAP.} La valeur de Shapley d'une variable est sa contribution marginale moyenne sur toutes les coalitions de variables, et la prédiction moyenne $\phi_0=E[f(X)]$ plus la somme des contributions redonne exactement la prédiction (Lundberg et Lee 2017) :
 \begin{equation}
   \phi_j=\sum_{S\subseteq F\setminus\{j\}}w_S\bigl[f(S\cup\{j\})-f(S)\bigr],\qquad w_S=\frac{|S|!\,(|F|-|S|-1)!}{|F|!}.
 \end{equation}
-SHAP est calculé sur XGBoost. Les trois variables les plus importantes sont \texttt{log\_market\_cap\_usd}, \texttt{log\_volume\_usd} et \texttt{log\_hours\_since\_last\_pump}. Une grosse capitalisation fait baisser le score (cohérent avec le test KS) ; une crypto pompée récemment le fait monter (re-pumps) ; une hausse du volume trois jours avant (\texttt{zvol\_72h}) pousse vers le haut. Le graphe \emph{waterfall} justifie une alerte individuelle. SHAP explique le \emph{modèle}, pas la causalité.
+où $F$ est l'ensemble des variables et $f(S)$ la prédiction lorsque seules les variables de $S$ sont connues. SHAP est calculé sur XGBoost par \emph{TreeSHAP} (exact pour les arbres), sur la sortie brute en log-odds. Les trois variables les plus importantes sont \texttt{log\_market\_cap\_usd}, \texttt{log\_volume\_usd} et \texttt{log\_hours\_since\_last\_pump}. Une grosse capitalisation fait baisser le score (cohérent avec le test KS) ; une crypto pompée récemment le fait monter (re-pumps) ; une hausse du volume trois jours avant (\texttt{zvol\_72h}) pousse vers le haut. Le graphe \emph{waterfall} justifie une alerte individuelle. SHAP explique le \emph{modèle}, pas la causalité.
 
 \begin{figure}[H]\centering
   \fig[0.48\linewidth]{07_hr_curves}\hfill\fig[0.48\linewidth]{07_shap_beeswarm}
