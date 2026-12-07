@@ -136,7 +136,7 @@ On obtient $D=0{,}474$, $p\approx2\cdot10^{-173}$ : médiane 13,7\,M\$ pour les 
 \end{equation}
 Le modèle retire la part du mouvement expliquée par le marché : seul reste l'anormal. Sur 411 pumps exploitables, $\hat\beta$ médian $=0{,}96$ et $R^2$ médian $=0{,}20$ : les altcoins suivent peu le BTC à l'heure.
 
-\paragraph{Tests.} On teste $H_0:\ \mathbb E[\mathrm{CAR}(\tau-x\,\mathrm h,\tau-1\,\mathrm h)]=0$ par un test de Student (moyenne) et par le test des rangs signés de Wilcoxon (médiane, robuste aux queues épaisses).
+\paragraph{Tests.} On teste $H_0:\ \mathbb E[\mathrm{CAR}(\tau-x\,\mathrm h,\tau-1\,\mathrm h)]=0$ par un test bilatéral de Student (moyenne) et par le test bilatéral des rangs signés de Wilcoxon (symétrie autour de 0, soit médiane nulle sous symétrie, robuste aux queues épaisses).
 
 \begin{table}[H]\centering\small
 \caption{Rendements anormaux cumulés avant l'annonce ($n=411$).}\label{tab:car}
@@ -219,12 +219,12 @@ Pour $\Delta=1$\,h : matrice 108 canaux $\times$ 726 traits ; 8,5\,\% des paires
 Sur 10 cibles en période calme, on teste la stationnarité par ADF ($H_0$ : racine unitaire) et KPSS ($H_0$ : stationnarité) --- hypothèses opposées, donc complémentaires --- et la dépendance par Ljung--Box sur $r_t$ (autocorrélation $\Rightarrow$ ARMA) et $r_t^2$ (effet ARCH $\Rightarrow$ GARCH). L'ordre $(p,q)$ est choisi par AIC, puis on estime
 \begin{equation}
   r_t=\mu+\sum_{i=1}^p\phi_ir_{t-i}+\varepsilon_t+\sum_{j=1}^q\theta_j\varepsilon_{t-j},\quad
-  \varepsilon_t=\sigma_t\eta_t,\quad \eta_t\sim t_\nu,\quad
+  \varepsilon_t=\sigma_t\eta_t,\quad \eta_t\sim t_\nu^{\text{réduite}}\ (\mathrm{Var}(\eta_t)=1,\ \nu>2),\quad
   \sigma_t^2=\omega+\alpha\varepsilon_{t-1}^2+\beta\sigma_{t-1}^2
 \end{equation}
-(Bollerslev [5]). $\alpha$ mesure la réaction au choc, $\beta$ la mémoire, $\alpha+\beta$ la persistance, de demi-vie $\log0{,}5/\log(\alpha+\beta)$.
+(Bollerslev [5]). $\alpha$ mesure la réaction au choc, $\beta$ la mémoire, $\alpha+\beta$ la persistance, de demi-vie $\log0{,}5/\log(\alpha+\beta)$ (infinie si $\alpha+\beta\ge1$).
 
-\paragraph{Résultats.} ADF rejette la racine unitaire pour les 10 séries. KPSS ne rejette pas la stationnarité pour 9 séries ($p\ge0{,}10$, borne de la table) mais la \emph{rejette} au seuil de 5\,\% pour PPT ($p=0{,}017$) : pour cette série, les deux tests se contredisent (rupture de niveau ou de volatilité possible sur la fenêtre) et l'on ne peut pas conclure à la stationnarité. Les log-rendements horaires sont donc compatibles avec la stationnarité pour 9 séries sur 10 ; PPT est conservée avec cette réserve. Ljung--Box sur $r_t^2$ détecte un effet ARCH pour 8 séries sur 10. Le degré de liberté $\hat\nu$ médian vaut 3,0 (de 2,5 à 4,2) : queues très épaisses, variance à peine finie --- une loi normale sous-estimerait les grands mouvements. La persistance médiane est 0,99 ; pour 5 séries $\alpha+\beta\approx1$ (comportement IGARCH, volatilité \og intégrée\fg{}), ce qui est une limite du modèle. Après filtrage, $\hat\eta_t^2$ n'a plus d'autocorrélation significative pour 7 séries sur 10.
+\paragraph{Résultats.} ADF rejette la racine unitaire pour les 10 séries. KPSS ne rejette pas la stationnarité pour 9 séries ($p\ge0{,}10$, borne de la table) mais la \emph{rejette} au seuil de 5\,\% pour PPT ($p=0{,}017$) : pour cette série, les deux tests se contredisent (rupture de niveau ou de volatilité possible sur la fenêtre) et l'on ne peut pas conclure à la stationnarité. Les log-rendements horaires sont donc compatibles avec la stationnarité pour 9 séries sur 10 ; PPT est conservée avec cette réserve. Ljung--Box sur $r_t^2$ détecte un effet ARCH pour 8 séries sur 10. Le degré de liberté $\hat\nu$ médian vaut 3,0 (de 2,5 à 4,2) : queues très épaisses, variance finie ($\nu>2$) mais moment d'ordre 4 infini ($\nu\le4$) --- une loi normale sous-estimerait les grands mouvements. La persistance médiane est 0,99 ; pour 5 séries $\alpha+\beta\approx1$ (comportement IGARCH, volatilité \og intégrée\fg{} de demi-vie infinie), ce qui est une limite du modèle. Après filtrage, $\hat\eta_t^2$ n'a plus d'autocorrélation significative pour 7 séries sur 10.
 
 \begin{figure}[H]\centering
   \fig{05_garch_diagnostic}
