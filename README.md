@@ -142,11 +142,13 @@ Détails et interprétation : `GUIDE_EXPLICATION.md` et les notebooks.
 ## Tests automatiques (`tests/`)
 
 ```bash
-python -m pytest -q tests        # ou : make test   (23 tests, < 30 s, sans données)
+python -m pytest -q tests        # ou : make test   (50 tests, < 30 s, sans données)
 ```
 Ils vérifient les règles du protocole : **aucune fuite temporelle** (on modifie violemment tout ce qui suit τ − 1 h et
 les variables ne doivent pas bouger), découpage chronologique aux bonnes dates, calcul de HR@k et départage
-aléatoire des ex-æquo, CUSUM, Diebold–Mariano, horodatage des alarmes à la clôture des bougies, arrêt de `run_all.py` en cas d'échec, et refus de tout pickle non numpy (`wv_embedding.pkl`).
+aléatoire des ex-æquo, CUSUM, Diebold–Mariano, horodatage des alarmes à la clôture des bougies, arrêt de `run_all.py` en cas d'échec, refus de tout pickle non numpy (`wv_embedding.pkl`), et, par volet :
+pipeline de données et appariement des candidats (E1), étude d'événement, stationnarité et ARMA–GARCH (E3),
+réseau de coordination et calibration du CUSUM (E4).
 
 ## Protocole (obligatoire)
 

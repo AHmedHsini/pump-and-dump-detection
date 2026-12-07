@@ -83,7 +83,7 @@ L'\emph{accuracy} n'a pas de sens ici : prédire \og jamais la cible\fg{} donner
 % =====================================================================
 \section{Données et protocole}\label{sec:donnees}
 % =====================================================================
-\paragraph{Sources.} Journal \texttt{PD\_logs\_cleaned.txt} du dépôt de [A1] (1\,335 lignes : canal, session, coin, plateforme, paire, horodatage) ; statistiques CoinGecko à $\tau-3$\,j (\texttt{FeatGeneration/raw/}) ; chandeliers horaires et à la minute de l'API publique Binance, téléchargés par \texttt{data/download\_data.py}. Les données de [A1] ne sont pas redistribuées et les canaux sont anonymisés (C001\ldots C108).
+\paragraph{Sources.} Journal \texttt{PD\_logs\_cleaned.txt} du dépôt de [A1] (1\,335 lignes : canal, session, coin, plateforme, paire, horodatage) ; statistiques CoinGecko à $\tau-3$\,j (\texttt{FeatGeneration/raw/}) ; chandeliers horaires et à la minute de l'API publique Binance, téléchargés par \texttt{data/download\_data.py}. Les données de [A1] ne sont pas redistribuées et les canaux sont anonymisés (identifiants \texttt{C001}, \texttt{C002}, \ldots).
 
 \paragraph{Identifiant de pump.} Le champ \texttt{session\_id} n'est \emph{pas} partagé entre canaux : c'est un numéro de session interne à chaque canal. Nous définissons donc
 \[\texttt{pump\_id}=(\text{coin},\ \text{plateforme},\ \tau\ \text{arrondi à l'heure}),\]
@@ -218,9 +218,12 @@ Pour $\Delta=1$\,h : matrice 108 canaux $\times$ 726 traits ; 8,5\,\% des paires
 \subsection{ARMA--GARCH Student sur 10 cibles (II.A.1)}
 Sur 10 cibles en période calme, on teste la stationnarité par ADF ($H_0$ : racine unitaire) et KPSS ($H_0$ : stationnarité) --- hypothèses opposées, donc complémentaires --- et la dépendance par Ljung--Box sur $r_t$ (autocorrélation $\Rightarrow$ ARMA) et $r_t^2$ (effet ARCH $\Rightarrow$ GARCH). L'ordre $(p,q)$ est choisi par AIC, puis on estime
 \begin{equation}
-  r_t=\mu+\sum_{i=1}^p\phi_ir_{t-i}+\varepsilon_t+\sum_{j=1}^q\theta_j\varepsilon_{t-j},\quad
-  \varepsilon_t=\sigma_t\eta_t,\quad \eta_t\sim t_\nu^{\text{réduite}}\ (\mathrm{Var}(\eta_t)=1,\ \nu>2),\quad
+\begin{split}
+  &r_t=\mu+\sum_{i=1}^p\phi_ir_{t-i}+\varepsilon_t+\sum_{j=1}^q\theta_j\varepsilon_{t-j},\qquad
+  \varepsilon_t=\sigma_t\eta_t,\\
+  &\eta_t\sim t_\nu^{\text{réduite}}\ (\mathrm{Var}(\eta_t)=1,\ \nu>2),\qquad
   \sigma_t^2=\omega+\alpha\varepsilon_{t-1}^2+\beta\sigma_{t-1}^2
+\end{split}
 \end{equation}
 (Bollerslev [5]). $\alpha$ mesure la réaction au choc, $\beta$ la mémoire, $\alpha+\beta$ la persistance, de demi-vie $\log0{,}5/\log(\alpha+\beta)$ (infinie si $\alpha+\beta\ge1$).
 

@@ -163,7 +163,7 @@ Notebook fih texte barka, yjaweb 3al 4 questions :
 - El message lel jury : **CUSUM y9ollek "famma 7aja"**, **el classement y9ollek "anéhi crypto"** → ki ytla9aw (alarme + top 10) el alerte tkoun a9wa w fausses alarmes a9al.
 
 ## Tests automatiques (`tests/`) ✅
-- `python -m pytest -q tests` (wala double-clic 3la `lancer_tests_et_demo.bat`) : **23 tests**, kol wa7ed y'gardi 9a3da mel protocole.
+- `python -m pytest -q tests` (wala double-clic 3la `lancer_tests_et_demo.bat`) : **50 tests**, kol wa7ed y'gardi 9a3da mel protocole.
 - **Test de fuite temporelle** : na7sbou les variables, ba3d **nbaddlou b'9wa kol chay ba3d τ − 1 h** (prix ×50, volume ×1000). Ken variable wa7da tetbaddel → el code ychouf el mosta9bel → test yfechel. W test 3aks : el bougie elli tsakker **bidhabt** à τ − 1 h lazem tetsta3mel.
 - Les autres : découpage chronologique 3al dates exactes, HR@k 3la exemple b'yeddina, ex-æquo départagés au hasard (sinon modèle "score constant" ya3ti HR@1 = 1), CUSUM, Diebold–Mariano, w refus de tout pickle mech numpy (sécurité).
 - **Bug l9inah b'les tests** : fonction utilitaire `price_features_one` (mech mesta3mla fel pipeline) kénet t9ass el temps ghalet m3a pandas 3 (microsecondes vs nanosecondes). El pipeline el 7a9i9i (`add_price_features`) kén s7i7 → **les résultats ma tbaddlouch**. Tsala7 w zedna test bech ma yarja3ch. 9oulha lel jury : hedha bidhabt 3lech na3mlou tests.
